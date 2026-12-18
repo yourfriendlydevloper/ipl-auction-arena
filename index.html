@@ -131,9 +131,8 @@ button.secondary{background:#263b58;color:var(--text)}button.gold{background:var
   </select>
   <label class="small">Auctioneer Voice</label>
   <select id="voiceSelect" onchange="saveVoicePref()">
-    <option value="hi-IN" selected>हिंदी — Female (Aditi)</option>
-    <option value="en-GB">English UK — Female (Amy)</option>
-    <option value="en-US">English US — Female (Joanna)</option>
+    <option value="en-GB" selected>English — MP3 Audio</option>
+    <option value="hi-IN">Hinglish — MP3 Audio</option>
   </select>
   <button class="secondary" style="width:100%;margin-bottom:8px" onclick="testVoice()">🔊 Test Voice</button>
   <button class="gold" style="width:100%" onclick="startSinglePlayer()">▶ Play Single Player</button>
@@ -1248,8 +1247,7 @@ let nativeUtterance = null;
 
 const VOICE_CONFIG = {
   "hi-IN": { translateLang: "hi", seVoice: "Aditi" },
-  "en-GB": { translateLang: "en-GB", seVoice: "Amy" },
-  "en-US": { translateLang: "en-US", seVoice: "Joanna" }
+  "en-GB": { translateLang: "en-GB", seVoice: "Amy" }
 };
 
 function loadVoicePref() {
@@ -1298,58 +1296,38 @@ function stopCurrentAudio() {
 function speakText(text, onDone) {
   stopCurrentAudio();
   if (!voiceEnabled || !text) { if (onDone) onDone(); return; }
-  ttsDone = onDone || null;
+
   const token = ttsToken;
-  const cfg = VOICE_CONFIG[voicePref.mode] || VOICE_CONFIG["hi-IN"];
-  const audio = $("ttsAudio");
-  if (!audio) { if (onDone) onDone(); return; }
-  audio.playsInline = true;
-  audio.volume = 1.0;
-  audio.preservesPitch = true;
-
-  const sources = [
-    `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(cfg.translateLang)}&q=${encodeURIComponent(text)}`,
-    `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(cfg.seVoice)}&text=${encodeURIComponent(text)}`
-  ];
-  let srcIdx = 0;
-  let fired = false;
+  const lang = isHindiMode() ? "hi-IN" : "en-GB";
   const finish = () => {
-    if (fired) return;
-    fired = true;
     if (token !== ttsToken) return;
-    audio.onended = audio.onerror = null;
+    nativeUtterance = null;
     const cb = ttsDone; ttsDone = null;
-    if (cb) cb();
+    if (cb) { try { cb(); } catch(e) {} }
   };
+  ttsDone = onDone || null;
 
-  const tryNext = () => {
-    if (token !== ttsToken) return;
-    if (srcIdx >= sources.length) {
-      if ("speechSynthesis" in window && window.SpeechSynthesisUtterance) {
-        try {
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = voicePref.mode;
-          utterance.rate = 0.95;
-          nativeUtterance = utterance;
-          utterance.onend = finish;
-          utterance.onerror = finish;
-          window.speechSynthesis.speak(utterance);
-          return;
-        } catch(e) {}
-      }
-      finish();
-      return;
-    }
-    let moved = false;
-    const fail = () => { if (moved) return; moved = true; srcIdx++; tryNext(); };
-    const ok = () => { if (moved) return; moved = true; finish(); };
-    audio.onended = ok;
-    audio.onerror = fail;
-    audio.src = sources[srcIdx];
-    audio.play().catch(fail);
-    setTimeout(() => { if (!moved) fail(); }, 8000);
-  };
-  tryNext();
+  // One language-matched browser fallback, used only if a local MP3 is missing.
+  if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) {
+    finish();
+    return;
+  }
+  try {
+    const utterance = new SpeechSynthesisUtterance(String(text));
+    utterance.lang = lang;
+    utterance.rate = 0.95;
+    utterance.pitch = 1.0;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const matching = voices.find(v => (v.lang || "").toLowerCase() === lang.toLowerCase())
+      || voices.find(v => (v.lang || "").toLowerCase().startsWith(lang.slice(0,2).toLowerCase()));
+    if (matching) utterance.voice = matching;
+    nativeUtterance = utterance;
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    window.speechSynthesis.speak(utterance);
+  } catch(e) {
+    finish();
+  }
 }
 
 // Local MP3 audio pack (relative paths work on GitHub Pages and in the packaged app).
