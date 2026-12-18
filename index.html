@@ -1352,8 +1352,66 @@ function speakText(text, onDone) {
   tryNext();
 }
 
+// Local MP3 audio pack (relative paths work on GitHub Pages and in the packaged app).
+function audioLanguageFolder() { return isHindiMode() ? "hinglish" : "english"; }
+function playLocalClip(category, filename, fallbackText, onDone) {
+  if (!voiceEnabled) { if (onDone) onDone(); return; }
+  const audio = $("ttsAudio");
+  if (!audio) { speakText(fallbackText || "", onDone); return; }
+  stopCurrentAudio();
+  const token = ttsToken;
+  let finished = false;
+  const finish = () => {
+    if (finished || token !== ttsToken) return;
+    finished = true;
+    audio.onended = audio.onerror = null;
+    const cb = ttsDone; ttsDone = null;
+    if (cb) cb();
+  };
+  ttsDone = onDone || null;
+  audio.playsInline = true;
+  audio.volume = 1;
+  audio.onended = finish;
+  audio.onerror = () => {
+    if (token !== ttsToken || finished) return;
+    audio.onended = audio.onerror = null;
+    ttsDone = null;
+    speakText(fallbackText || "", onDone);
+  };
+  audio.src = `audio/${audioLanguageFolder()}/${category}/${filename}`;
+  audio.load();
+  audio.play().catch(() => {
+    if (token !== ttsToken || finished) return;
+    audio.onended = audio.onerror = null;
+    ttsDone = null;
+    speakText(fallbackText || "", onDone);
+  });
+}
+function announcementClipFor(msg) {
+  const t = String(msg || "").toLowerCase();
+  const rules = [
+    [/auction.*(complete|finished|over)|auction samaapt/, "auction-complete"],
+    [/pause|paused/, "auction-paused"], [/resume|resumed/, "auction-resumed"],
+    [/reject|invalid bid|cannot bid/, "bid-rejected"],
+    [/bidding (has )?start|bidding shuru/, "bidding-start"],
+    [/going once|pehli baar|ek baar/, "going-once"],
+    [/going twice|doosri baar|do baar/, "going-twice"],
+    [/going thrice|teesri|aakhri baar|teen baar/, "going-thrice"],
+    [/highest bid/, "highest-bid"], [/new bid|nayi boli/, "new-bid"],
+    [/next player|agla player/, "next-player"], [/outbid|zyada ki boli/, "outbid"],
+    [/player.*sold|bik gaya/, "player-sold"], [/player.*unsold|unsold raha/, "player-unsold"],
+    [/\bsold\b/, "sold"], [/\bunsold\b/, "unsold"],
+    [/budget.*low|purse.*low/, "team-budget-low"],
+    [/welcome|swagat/, "welcome"]
+  ];
+  for (const [re, key] of rules) if (re.test(t)) return key;
+  return null;
+}
 function announce(msgEn, msgHi, onDone) {
-  speakText(isHindiMode() ? (msgHi || msgEn) : msgEn, onDone);
+  const selectedText = isHindiMode() ? (msgHi || msgEn) : msgEn;
+  const clip = announcementClipFor(msgEn) || announcementClipFor(msgHi);
+  if (clip) playLocalClip("announcements", clip + ".mp3", selectedText, onDone);
+  else speakText(selectedText, onDone);
 }
 function testVoice() {
   unlockAudio();
@@ -1366,19 +1424,27 @@ function toggleVoice() {
 }
 
 let nameAnnounceToken = 0;
+function playerAudioSlug(name) {
+  return String(name || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
 function announceName(name, cb) {
   const token = ++nameAnnounceToken;
   let fired = false;
   const done = () => { if (fired || token !== nameAnnounceToken) return; fired = true; if (cb) cb(); };
   const safety = setTimeout(done, 15000);
-  speakText(name, () => { clearTimeout(safety); done(); });
+  const slug = playerAudioSlug(name);
+  const file = isHindiMode() ? `player-${slug}-hinglish.mp3` : `player-${slug}.mp3`;
+  playLocalClip("players", file, name, () => { clearTimeout(safety); done(); });
 }
 
 function speakCountdownStep(step) {
   const enWords = ["", "Going once!", "Going twice!", "Going thrice!"];
-  const hiWords = ["", "एक बार!", "दो बार!", "तीन बार!"];
-  const en = enWords[step], hi = hiWords[step];
-  speakText(isHindiMode() ? hi : en);
+  const hiWords = ["", "पहली बार!", "दूसरी बार!", "तीसरी और आखिरी बार!"];
+  const keys = ["", "going-once", "going-twice", "going-thrice"];
+  if (step < 1 || step > 3) return;
+  const fallback = isHindiMode() ? hiWords[step] : enWords[step];
+  playLocalClip("announcements", keys[step] + ".mp3", fallback);
 }
 
 /* ================= TIMERS (solo) ================= */
