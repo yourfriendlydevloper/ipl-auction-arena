@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>IPL Auction Arena — Multiplayer</title>
+<style>
+:root{--bg:#08111f;--panel:#111e31;--panel2:#172840;--line:#263b58;--text:#eef5ff;--muted:#9fb1c9;--gold:#ffc857;--green:#38d996;--red:#ff647c;--purple:#b78cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#243f69 0%,transparent 42%),radial-gradient(ellipse at 90% 10%,#49301a 0%,transparent 35%),linear-gradient(145deg,#050b15,#0a1728 55%,#08111f);color:var(--text);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;-webkit-text-size-adjust:100%}
+header{padding:12px 18px;border-bottom:1px solid var(--line);background:#08111f;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
+h1{font-size:20px;margin:0;letter-spacing:.4px}h1 span{color:var(--gold)}
+main{max-width:1120px;margin:14px auto;padding:0 14px 96px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:linear-gradient(145deg,#172a43ee,#0b1728f2);border:1px solid #365273;border-radius:16px;padding:16px;box-shadow:0 12px 30px #0004}
+.card h2{font-size:16px;margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+input,select,button{font:inherit}input,select{width:100%;padding:10px 12px;background:#091525;border:1px solid var(--line);border-radius:9px;color:var(--text);margin:5px 0 10px}
+button{border:0;border-radius:10px;padding:10px 14px;background:linear-gradient(135deg,#62bcff,#3188ed);color:#04101e;font-weight:800;cursor:pointer;box-shadow:0 4px 14px #248ff333}
+button.secondary{background:#263b58;color:var(--text)}button.gold{background:var(--gold);color:#1a1200}button.danger{background:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.team{border:1px solid #34506f;background:linear-gradient(145deg,#10233a,#0a1626);border-radius:11px;padding:10px;text-align:left;color:var(--text);min-height:60px}
+.team.selected{border-color:var(--gold);background:#332b1b}.team.taken{opacity:.45;cursor:not-allowed}
+.team b{display:block;font-size:13px}.team small{color:var(--muted);font-size:11px}
+.statrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #263b584f;padding:7px 0}
+.pill{display:inline-block;padding:2px 8px;border-radius:30px;background:#263b58;color:#cfe4ff;font-size:11px;font-weight:800}
+.pill.legend-pill{background:linear-gradient(135deg,#ffd54f,#ff9800);color:#1a1000}
+.pill.elite-pill{background:linear-gradient(135deg,#b78cff,#7b4dff);color:#fff}
+.pill.diamond-pill{background:linear-gradient(135deg,#62e6ff,#1b9bff);color:#021320}
+.pill.gold-pill{background:linear-gradient(135deg,#ffe082,#ffc107);color:#221700}
+.pill.silver-pill{background:linear-gradient(135deg,#e2e8f0,#94a3b8);color:#111827}
+.top-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#0c1c34cc;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:4px}
+.top-strip > div{display:flex;flex-direction:column;min-width:0}
+.top-strip span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.top-strip b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bid-team-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(90deg,#0d2748,#173561);border:1px solid #3869b0;border-radius:11px;padding:8px 12px;margin-top:7px;box-shadow:0 0 14px #248ff322;overflow:hidden;position:relative}
+.bid-team-strip.bid-pulse{animation:stripPulse .65s ease 1}
+@keyframes stripPulse{0%{transform:scale(1);border-color:#3869b0}35%{transform:scale(1.025);box-shadow:0 0 22px #ffc85799;border-color:#ffc857}100%{transform:scale(1);border-color:#3869b0}}
+.bid-team-left{display:flex;align-items:center;gap:10px;min-width:0}
+.hammer-wrap{width:34px;height:34px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#0b1a30;border:1px solid #ffc85777;border-radius:50%;box-shadow:0 0 10px #ffc85733}
+.hammer-anim{display:inline-block;font-size:18px;transform-origin:80% 80%;transform:rotate(-8deg)}
+.hammer-anim.hit{animation:hammerOnce .58s ease 1}
+@keyframes hammerOnce{0%{transform:rotate(-24deg) scale(1)}35%{transform:rotate(28deg) scale(1.14)}65%{transform:rotate(-12deg) scale(1.05)}100%{transform:rotate(-8deg) scale(1)}}
+.bid-team-text{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bid-team-amt{color:#ffc857;font-weight:900;font-size:15px;white-space:nowrap}
+.sold-banner{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%) scale(0.7);background:linear-gradient(135deg,#ffe082,#ffb300);color:#1a0f00;font-weight:900;font-size:21px;padding:14px 26px;border-radius:16px;border:3px solid #fff3c4;box-shadow:0 12px 40px #000b;z-index:130;opacity:0;pointer-events:none;text-align:center;max-width:88vw;white-space:pre-line}
+.sold-banner.unsold{background:linear-gradient(135deg,#ff8a9b,#c62828);color:#fff;border-color:#ffd1d8}
+.sold-banner.show{animation:soldPop 3.5s ease forwards}
+@keyframes soldPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-5deg)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(2deg)}88%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(.95) rotate(0deg)}}
+.auction-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,1fr);gap:14px;margin-top:10px}
+.player{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:center}
+.player img{width:140px;height:175px;object-fit:cover;object-position:center 20%;border-radius:14px;background:linear-gradient(145deg,#293e76,#6b347b 55%,#e17c45);border:2px solid #9f82d6}
+.photo-wrap{width:140px}.photo-credit{font-size:9px;color:#a9bed7;margin-top:4px;max-width:140px;text-align:center}
+@media(max-width:560px){.player{grid-template-columns:105px 1fr;gap:12px}.photo-wrap{width:105px}.player img{width:105px;height:140px}}
+.bid-row-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.bid-stat{background:#0b1b30;border:1px solid #26456f;border-radius:10px;padding:8px 10px}
+.bid-stat span{display:block;font-size:11px;color:var(--muted)}
+.bid-stat b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bid-quick{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.bid-quick button{flex:1;min-width:85px;background:linear-gradient(135deg,#1767a8,#7042a1);border:1px solid #85b9ff}
+.bid-quick .direct-bid{min-height:50px;font-size:16.5px;background:linear-gradient(110deg,#0c9b70,#1474c8,#7847b8);border:2px solid #a8f0d0}
+.price{font-size:26px;font-weight:900;color:var(--gold)}
+.specialty{color:#d9e9ff;font-size:12.5px;margin-top:4px}
+.team-dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.team-chip{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#0d203d;border:1px solid #22416d;border-radius:9px;padding:7px 8px;cursor:pointer;text-align:left;color:var(--text);box-shadow:none;width:100%}
+.team-chip:hover{border-color:#62bcff;background:#122a4d}
+.team-chip.is-mine{border-color:#e8b94888;background:#1a243b}
+.team-chip-left{display:flex;flex-direction:column;min-width:0;text-align:left}
+.team-chip-code{font-weight:900;font-size:11px;line-height:1.1}
+.team-chip-sub{font-size:10px;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-chip-purse{font-weight:900;font-size:12px;color:var(--gold);white-space:nowrap}
+.leading-chip{border-color:#38d996 !important;box-shadow:0 0 10px #38d99633}
+.log{max-height:118px;overflow:auto;font-size:12px;color:var(--muted);background:#0a182c;border:1px solid #203a5e;border-radius:9px;padding:6px 8px}
+.analysis-card{background:#0a192a;border:1px solid #2b4564;border-radius:11px;padding:12px;margin:9px 0}
+.rating-row{display:grid;grid-template-columns:60px 1fr 46px;gap:8px;align-items:center;margin:8px 0;font-size:12.5px}
+.bar-track{height:11px;background:#263b58;border-radius:20px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#32c98c,#a5dc65);border-radius:20px}
+.award{background:linear-gradient(145deg,#192f4a,#0d1b2d);border:1px solid #3b5674;border-radius:11px;padding:12px}
+.award b{display:block;color:var(--gold);font-size:15px;margin:4px 0}
+@media(max-width:720px){.auction-layout{grid-template-columns:1fr}}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#10243a;border:1px solid #3d70b8;color:#fff;padding:9px 15px;border-radius:99px;font-size:13px;z-index:99}
+.corner-teams-btn{position:fixed;bottom:16px;right:16px;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#62bcff,#3188ed);color:#04101e;font-weight:800;font-size:10px;box-shadow:0 6px 20px #248ff355,0 0 0 3px #0b1a2f;padding:4px}
+.corner-teams-btn .ico{font-size:18px;line-height:1}
+.squad-modal{position:fixed;inset:0;background:#030814cc;backdrop-filter:blur(5px);z-index:70;display:flex;align-items:center;justify-content:center;padding:14px}
+.squad-modal-inner{background:linear-gradient(160deg,#11284b,#091830);border:1px solid #35629e;border-radius:16px;padding:14px;width:100%;max-width:560px;max-height:86vh;overflow-y:auto;box-shadow:0 12px 40px #000a}
+.squad-modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.squad-modal-head h3{margin:0;font-size:17px;color:#ffe58f}
+.squad-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.squad-tabs button{flex:1;min-width:78px;padding:8px;font-size:12px}
+.squad-player{display:grid;grid-template-columns:42px 1fr auto;gap:9px;align-items:center;background:#0d203d;border:1px solid #22416d;border-radius:10px;padding:6px 8px;margin-bottom:5px}
+.squad-player img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:center 20%;background:#22345a;border:1px solid #355d94}
+.squad-player-info{display:flex;flex-direction:column;gap:1px;min-width:0}
+.squad-player-info b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.squad-player-info span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.squad-player-price{color:#ffc857;font-weight:900;font-size:12px;white-space:nowrap}
+.notice{padding:9px 11px;border:1px solid #375779;border-radius:9px;background:#10243a;color:#cfe4ff;margin:8px 0;font-size:12.5px}
+.rating{font-weight:800;color:var(--green)}
+.room-code-big{font-size:30px;font-weight:900;color:var(--gold);letter-spacing:6px;text-align:center;padding:14px;background:#0a182c;border:2px dashed #3d70b8;border-radius:12px;margin:8px 0;font-family:monospace}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<header>
+  <h1>IPL <span>AUCTION ARENA</span></h1>
+  <button class="secondary" id="voiceToggle" onclick="toggleVoice()" style="padding:5px 10px;font-size:12px">Voice: ON</button>
+</header>
+<main>
+<audio id="ttsAudio" preload="auto" playsinline webkit-playsinline></audio>
+
+<section id="setup" class="grid">
+ <div class="card">
+  <h2>Play Single Player</h2>
+  <label class="small">Your franchise</label>
+  <select id="soloTeamSelect">
+    <option value="CSK">CSK — Chennai Super Kings</option>
+    <option value="MI" selected>MI — Mumbai Indians</option>
+    <option value="RCB">RCB — Royal Challengers Bengaluru</option>
+    <option value="KKR">KKR — Kolkata Knight Riders</option>
+    <option value="SRH">SRH — Sunrisers Hyderabad</option>
+    <option value="RR">RR — Rajasthan Royals</option>
+    <option value="DC">DC — Delhi Capitals</option>
+    <option value="PBKS">PBKS — Punjab Kings</option>
+    <option value="GT">GT — Gujarat Titans</option>
+    <option value="LSG">LSG — Lucknow Super Giants</option>
+  </select>
+  <label class="small">Starting purse (₹ crore)</label>
+  <input id="purseInput" type="number" min="50" max="250" value="120">
+  <label class="small">Player pool</label>
+  <select id="poolMode">
+    <option value="active" selected>Top 350 (Mixed Tiers + Legends + General Sale)</option>
+    <option value="legends">Legends only (30)</option>
+  </select>
+  <label class="small">Auctioneer Voice</label>
+  <select id="voiceSelect" onchange="saveVoicePref()">
+    <option value="hi-IN" selected>हिंदी — Female (Aditi)</option>
+    <option value="en-GB">English UK — Female (Amy)</option>
+    <option value="en-US">English US — Female (Joanna)</option>
+  </select>
+  <button class="secondary" style="width:100%;margin-bottom:8px" onclick="testVoice()">🔊 Test Voice</button>
+  <button class="gold" style="width:100%" onclick="startSinglePlayer()">▶ Play Single Player</button>
+ </div>
+
+ <div class="card">
+  <h2>Create Multiplayer Room</h2>
+  <p class="muted small">You'll be the host. Other players join with a room code.</p>
+  <label class="small">Purse per team (₹ crore)</label>
+  <input id="multiPurseInput" type="number" min="50" max="250" value="120">
+  <label class="small">Player pool</label>
+  <select id="multiPoolMode">
+    <option value="active" selected>Top 350 (Mixed Tiers + Legends + General Sale)</option>
+    <option value="legends">Legends only (30)</option>
+  </select>
+  <button class="gold" style="width:100%;margin-top:6px" onclick="createRoom()">🏠 Create Room</button>
+ </div>
+
+ <div class="card">
+  <h2>Join a Room</h2>
+  <p class="muted small">Enter the 6-character code from the host.</p>
+  <label class="small">Room code</label>
+  <input id="roomCodeInput" maxlength="6" placeholder="ABC123" style="text-transform:uppercase;letter-spacing:4px;font-family:monospace;font-size:18px;text-align:center">
+  <button class="gold" style="width:100%;margin-top:6px" onclick="joinRoom()">🔑 Join Room</button>
+ </div>
+
+ <div class="card">
+  <h2>Rules</h2>
+  <p class="muted small">
+   • 15 players per lot: 1 legend + mixed tiers.<br>
+   • After each bid: <b>2s global lock</b>, then <b>5s idle</b> → <b>Going once! Going twice! Going thrice!</b> → sold/unsold.<br>
+   • 2s cooldown per team after their own bid.<br>
+   • Prices under ₹1 Cr shown in <b>Lakh</b>.<br>
+   • Bid announcements use <b>short team codes</b>; sold uses <b>full team name</b>.<br>
+   • Voice: <b>Google TTS</b>, female voices only.<br>
+   • Multiplayer uses <b>Firebase</b> — add your config in the script.
+  </p>
+  <div id="dbInfo" class="small" style="margin-top:8px"></div>
+ </div>
+</section>
+
+<section id="lobby" class="hidden">
+ <div class="card">
+  <div class="statrow">
+    <div><span class="muted">ROOM CODE</span><div class="room-code-big" id="lobbyRoomCode">------</div></div>
+  </div>
+  <h2 style="margin-top:14px">Pick your franchise</h2>
+  <div id="lobbyTeams" class="team-grid"></div>
+  <h2 style="margin-top:14px">Players in room</h2>
+  <div id="lobbyMembers" class="muted small"></div>
+  <div class="actions" style="margin-top:16px">
+    <button id="startAuctionBtn" class="gold hidden" onclick="startAuction()">▶ Start Auction</button>
+    <button class="secondary" onclick="leaveRoom()">Leave room</button>
+  </div>
+ </div>
+</section>
+
+<section id="game" class="hidden">
+ <div class="top-strip">
+  <div><span>LOT</span><b id="lotNumber">—</b></div>
+  <div><span>POS</span><b id="positionNumber">—</b></div>
+  <div><span>PHASE</span><b id="lotPhase">—</b></div>
+  <div><span>STATUS</span><b id="auctionStatus">Waiting</b></div>
+ </div>
+
+ <div class="bid-team-strip" id="bidTeamStrip">
+  <div class="bid-team-left">
+    <div class="hammer-wrap"><span class="hammer-anim" id="hammerIcon">🔨</span></div>
+    <div class="bid-team-text" id="bidTeamStripText">Waiting...</div>
+  </div>
+  <div class="bid-team-amt" id="bidTeamStripAmt">—</div>
+ </div>
+
+ <div class="auction-layout" id="auctionLayout">
+  <div class="card">
+   <h2>Live bidding</h2>
+   <div class="player">
+    <div class="photo-wrap">
+      <img id="playerPhoto" alt="Player" referrerpolicy="no-referrer" loading="eager" decoding="async">
+      <div id="photoCredit" class="photo-credit" hidden></div>
+    </div>
+    <div>
+     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+       <div class="pill" id="playerTier">PLAYER</div>
+       <div class="pill legend-pill hidden" id="playerLegendBadge">⭐ RETIRED LEGEND</div>
+     </div>
+     <h2 id="playerName" style="font-size:21px;margin:5px 0 1px">—</h2>
+     <div class="muted small" id="playerInfo">—</div>
+     <div class="rating small" id="playerRating"></div>
+     <div class="small" id="playerSource" style="margin-top:4px"></div>
+     <div class="small" style="margin-top:4px">Base price</div>
+     <div id="basePrice" class="price">₹0.00 Cr</div>
+    </div>
+   </div>
+   <div class="notice" id="playerSpecialty" style="margin:8px 0;padding:7px 10px">—</div>
+   <div class="bid-row-pair">
+    <div class="bid-stat"><span>Current bid</span><b class="price" id="currentBid" style="font-size:19px">₹0.00 Cr</b></div>
+    <div class="bid-stat"><span>Highest bidder</span><b id="highestBidder">No bids</b></div>
+   </div>
+   <div class="bid-quick">
+    <button id="directBidBtn" class="direct-bid" onclick="quickBid()">BID</button>
+    <button id="soloAutoBtn" class="secondary hidden" onclick="toggleSoloAuto()">Auto: OFF</button>
+   </div>
+   <div id="hostSkipWrap" class="actions" style="margin-top:6px;display:none">
+     <button id="hostSkipBtn" class="secondary" style="width:100%" onclick="skipCurrentPlayer()">Skip player</button>
+   </div>
+  </div>
+
+  <div class="card">
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h2 style="margin:0">Teams & purse</h2>
+   </div>
+   <div id="teamDash" class="team-dash-grid"></div>
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;margin-bottom:4px;gap:6px;flex-wrap:wrap">
+    <h2 style="margin:0;font-size:14px">Recent activity</h2>
+   </div>
+   <div id="auctionLog" class="log"></div>
+  </div>
+ </div>
+
+ <section id="resultsPanel" class="hidden" style="margin-top:16px">
+  <div class="card">
+   <div class="statrow"><div><span class="muted">AUCTION REPORT</span><h2 style="margin:2px 0">Final team analysis</h2></div><div><span class="pill">POST-AUCTION</span></div></div>
+   <div id="winnerBanner" class="notice"></div>
+   <div id="awardGrid" class="grid" style="margin:12px 0"></div>
+   <h2>Team performance score (/100)</h2><div id="ratingChart"></div>
+   <h2 style="margin-top:16px">Team-by-team analysis</h2><div id="teamAnalysis"></div>
+   <div class="actions" style="margin-top:14px"><button onclick="location.reload()">New Game</button></div>
+  </div>
+ </section>
+</section>
+</main>
+
+<button id="cornerTeamsBtn" class="corner-teams-btn hidden" onclick="openSquadModalTab('teams')">
+  <span class="ico">👥</span><span>Teams</span>
+</button>
+
+<div id="squadModal" class="squad-modal hidden" onclick="if(event.target===this)closeSquadModal()">
+  <div class="squad-modal-inner">
+    <div class="squad-modal-head">
+      <h3 id="squadModalTitle">Teams</h3>
+      <button class="secondary" onclick="closeSquadModal()">✕</button>
+    </div>
+    <div class="squad-tabs">
+      <button id="squadTabTeams" onclick="switchSquadTab('teams')">All Teams</button>
+      <button id="squadTabPlayers" onclick="switchSquadTab('players')">Sold Players</button>
+    </div>
+    <div id="squadModalBody"></div>
+  </div>
+</div>
+
+<div id="soldBanner" class="sold-banner">🔨 SOLD!</div>
+<div id="toast" class="hidden"></div>
+
+<script>
+/* ================= FIREBASE CONFIG ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyC_IeWGAyCn81MtC6O9aBmegpUiXCl2dZM",
+  authDomain: "ipl-auction-arena-22b7d.firebaseapp.com",
+  projectId: "ipl-auction-arena-22b7d",
+  storageBucket: "ipl-auction-arena-22b7d.firebasestorage.app",
+  messagingSenderId: "436346182627",
+  appId: "1:436346182627:web:0e0916be1047d540281ed6",
+  measurementId: "G-YW2GBS55XV"
+};
+
+/* ================= CONSTANTS ================= */
+const MAX_POOL_SIZE = 350;
+const LOT_SIZE = 15;
+const STRUCTURED_LOTS_LIMIT = 20;
+const BID_STEP = 0.5;
+const IDLE_WAIT_SEC = 5;
+const COUNTDOWN_SEC = 3;
+const BID_COOLDOWN_MS = 2000;
+const GLOBAL_BID_COOLDOWN_MS = 2000;
+const MAX_BIDS_PER_PLAYER = 30;
+const MAX_SQUAD = 25;
+const MAX_OVERSEAS = 8;
+const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+/* ================= PLAYER PHOTOS ================= */
+const STAR_PHOTOS = {
+  "Virat Kohli":"https://upload.wikimedia.org/wikipedia/commons/1/15/Virat_Kohli_portrait.jpg",
+  "Jasprit Bumrah":"https://upload.wikimedia.org/wikipedia/commons/0/02/Jasprit_Bumrah_in_PMO_New_Delhi.jpg",
+  "Rohit Sharma":"https://upload.wikimedia.org/wikipedia/commons/b/b9/Rohit_Sharma_in_PMO_New_Delhi.jpg",
+  "Hardik Pandya":"https://upload.wikimedia.org/wikipedia/commons/f/fc/Hardik_Pandya_in_PMO_New_Delhi.jpg",
+  "Rashid Khan":"https://upload.wikimedia.org/wikipedia/commons/7/71/Rashid_Khan.jpg",
+  "Pat Cummins":"https://upload.wikimedia.org/wikipedia/commons/6/69/Pat_Cummins_fielding_Ashes_2021_%28cropped%29.jpg",
+  "Trent Boult":"https://upload.wikimedia.org/wikipedia/commons/2/29/Trent_Boult.jpg",
+  "MS Dhoni":"https://commons.wikimedia.org/wiki/Special:FilePath/MS_Dhoni_2018.jpg",
+  "AB de Villiers":"https://commons.wikimedia.org/wiki/Special:FilePath/AB_de_Villiers_2.jpg",
+  "Chris Gayle":"https://commons.wikimedia.org/wiki/Special:FilePath/Chris_Gayle_2010.jpg",
+  "Kane Williamson":"https://commons.wikimedia.org/wiki/Special:FilePath/Kane_Williamson_2018.jpg",
+  "Ben Stokes":"https://commons.wikimedia.org/wiki/Special:FilePath/Ben_Stokes_2019.jpg",
+  "Jos Buttler":"https://commons.wikimedia.org/wiki/Special:FilePath/Jos_Buttler_2019.jpg",
+  "David Warner":"https://commons.wikimedia.org/wiki/Special:FilePath/David_Warner_2018.jpg",
+  "Kagiso Rabada":"https://commons.wikimedia.org/wiki/Special:FilePath/Kagiso_Rabada_2019.jpg",
+  "Rishabh Pant":"https://commons.wikimedia.org/wiki/Special:FilePath/Rishabh_Pant_2019.jpg",
+  "KL Rahul":"https://commons.wikimedia.org/wiki/Special:FilePath/KL_Rahul_2019.jpg",
+  "Shreyas Iyer":"https://commons.wikimedia.org/wiki/Special:FilePath/Shreyas_Iyer_2019.jpg",
+  "Sanju Samson":"https://commons.wikimedia.org/wiki/Special:FilePath/Sanju_Samson.jpg",
+  "Shubman Gill":"https://commons.wikimedia.org/wiki/Special:FilePath/Shubman_Gill.jpg",
+  "Suryakumar Yadav":"https://commons.wikimedia.org/wiki/Special:FilePath/Suryakumar_Yadav.jpg",
+  "Ravindra Jadeja":"https://commons.wikimedia.org/wiki/Special:FilePath/Ravindrasinh_Jadeja.jpg",
+  "Yuzvendra Chahal":"https://commons.wikimedia.org/wiki/Special:FilePath/Yuzvendra_Chahal.jpg",
+  "Mohammed Shami":"https://commons.wikimedia.org/wiki/Special:FilePath/Mohammed_Shami.jpg",
+  "Mohammed Siraj":"https://commons.wikimedia.org/wiki/Special:FilePath/Mohammed_Siraj.jpg",
+  "Bhuvneshwar Kumar":"https://commons.wikimedia.org/wiki/Special:FilePath/Bhuvneshwar_Kumar.jpg",
+  "Kuldeep Yadav":"https://commons.wikimedia.org/wiki/Special:FilePath/Kuldeep_Yadav.jpg",
+  "Mitchell Starc":"https://commons.wikimedia.org/wiki/Special:FilePath/Mitchell_Starc.jpg",
+  "Glenn Maxwell":"https://commons.wikimedia.org/wiki/Special:FilePath/Glenn_Maxwell.jpg",
+  "Steve Smith":"https://commons.wikimedia.org/wiki/Special:FilePath/Steve_Smith_2018.jpg",
+  "Nicholas Pooran":"https://commons.wikimedia.org/wiki/Special:FilePath/Nicholas_Pooran.jpg",
+  "Heinrich Klaasen":"https://commons.wikimedia.org/wiki/Special:FilePath/Heinrich_Klaasen.jpg",
+  "Quinton de Kock":"https://commons.wikimedia.org/wiki/Special:FilePath/Quinton_de_Kock.jpg",
+  "Faf du Plessis":"https://commons.wikimedia.org/wiki/Special:FilePath/Faf_du_Plessis.jpg",
+  "Aiden Markram":"https://commons.wikimedia.org/wiki/Special:FilePath/Aiden_Markram.jpg",
+  "Marco Jansen":"https://commons.wikimedia.org/wiki/Special:FilePath/Marco_Jansen.jpg"
+};
+
+/* ================= PLAYER DATA ================= */
+const LEGENDS_STR = [
+"AB de Villiers|BAT|South Africa|2|E|Right-hand bat|Right-arm medium",
+"Suresh Raina|BAT|India|1|D|Left-hand bat|Right-arm off-spin",
+"Chris Gayle|BAT|West Indies|2|E|Left-hand bat|Right-arm off-spin",
+"Kieron Pollard|AR|West Indies|1|D|Right-hand bat|Right-arm medium-fast",
+"Lasith Malinga|BOWL|Sri Lanka|2|E|Right-hand bat|Right-arm fast",
+"Shane Watson|AR|Australia|1|D|Right-hand bat|Right-arm fast-medium",
+"Brendon McCullum|WK|New Zealand|1|D|Right-hand bat|—",
+"Harbhajan Singh|BOWL|India|1|D|Right-hand bat|Right-arm off-spin",
+"Yuvraj Singh|AR|India|1|D|Left-hand bat|Left-arm orthodox",
+"Robin Uthappa|WK|India|0.5|G|Right-hand bat|—",
+"Yusuf Pathan|AR|India|0.5|G|Right-hand bat|Right-arm off-spin",
+"Irfan Pathan|AR|India|0.5|G|Left-hand bat|Left-arm fast-medium",
+"Dale Steyn|BOWL|South Africa|1.5|D|Right-hand bat|Right-arm fast",
+"Jacques Kallis|AR|South Africa|1|D|Right-hand bat|Right-arm fast-medium",
+"Virender Sehwag|BAT|India|1|D|Right-hand bat|Right-arm off-spin",
+"Zaheer Khan|BOWL|India|1|D|Right-hand bat|Left-arm fast-medium",
+"Dwayne Bravo|AR|West Indies|1|D|Right-hand bat|Right-arm medium-fast",
+"Ambati Rayudu|BAT|India|0.5|G|Right-hand bat|Right-arm off-spin",
+"Aaron Finch|BAT|Australia|1|D|Right-hand bat|—",
+"Ross Taylor|BAT|New Zealand|1|D|Right-hand bat|—",
+"Adam Gilchrist|WK|Australia|1.5|D|Left-hand bat|—",
+"Rahul Dravid|BAT|India|1|D|Right-hand bat|—",
+"Anil Kumble|BOWL|India|1|D|Right-hand bat|Right-arm leg-spin",
+"Shane Warne|BOWL|Australia|1.5|D|Right-hand bat|Right-arm leg-spin",
+"Andrew Symonds|AR|Australia|1|D|Right-hand bat|Right-arm medium/off-spin",
+"Matthew Hayden|BAT|Australia|1|D|Left-hand bat|—",
+"Brett Lee|BOWL|Australia|1|D|Right-hand bat|Right-arm fast",
+"Praveen Kumar|BOWL|India|0.5|G|Right-hand bat|Right-arm medium",
+"RP Singh|BOWL|India|0.5|G|Left-hand bat|Left-arm fast-medium",
+"Ajit Agarkar|BOWL|India|0.5|G|Right-hand bat|Right-arm fast-medium"
+];
+
+const CURATED_STR = [
+"Virat Kohli|BAT|India|2|E|Right-hand bat|Right-arm medium",
+"Rohit Sharma|BAT|India|2|E|Right-hand bat|Right-arm off-spin",
+"Jasprit Bumrah|BOWL|India|2|E|Right-hand bat|Right-arm fast",
+"Hardik Pandya|AR|India|2|E|Right-hand bat|Right-arm fast-medium",
+"Rishabh Pant|WK|India|2|E|Left-hand bat|—",
+"Suryakumar Yadav|BAT|India|2|E|Right-hand bat|Right-arm medium",
+"Ravindra Jadeja|AR|India|2|E|Left-hand bat|Left-arm orthodox",
+"Shubman Gill|BAT|India|2|E|Right-hand bat|Right-arm off-spin",
+"Yashasvi Jaiswal|BAT|India|2|E|Left-hand bat|Right-arm leg-spin",
+"Ruturaj Gaikwad|BAT|India|2|E|Right-hand bat|—",
+"Shreyas Iyer|BAT|India|2|E|Right-hand bat|Right-arm leg-spin",
+"Sanju Samson|WK|India|1.5|D|Right-hand bat|—",
+"KL Rahul|WK|India|2|E|Right-hand bat|—",
+"Ishan Kishan|WK|India|2|E|Left-hand bat|—",
+"Tilak Varma|BAT|India|2|E|Left-hand bat|Right-arm off-spin",
+"Abhishek Sharma|AR|India|2|E|Left-hand bat|Left-arm orthodox",
+"Rajat Patidar|BAT|India|2|E|Right-hand bat|—",
+"Shikhar Dhawan|BAT|India|1.5|D|Left-hand bat|Right-arm off-spin",
+"Devdutt Padikkal|BAT|India|1.5|D|Left-hand bat|Right-arm off-spin",
+"Rinku Singh|BAT|India|1|D|Left-hand bat|Right-arm off-spin",
+"Shivam Dube|AR|India|2|E|Left-hand bat|Right-arm medium",
+"Axar Patel|AR|India|2|E|Left-hand bat|Left-arm orthodox",
+"Washington Sundar|AR|India|2|D|Left-hand bat|Right-arm off-spin",
+"Krunal Pandya|AR|India|1.5|D|Left-hand bat|Left-arm orthodox",
+"Venkatesh Iyer|AR|India|2|E|Left-hand bat|Right-arm medium",
+"Riyan Parag|AR|India|2|E|Right-hand bat|Right-arm leg-spin",
+"Nitish Rana|BAT|India|1.5|D|Left-hand bat|Right-arm off-spin",
+"Manish Pandey|BAT|India|0.75|G|Right-hand bat|Right-arm leg-spin",
+"Karun Nair|BAT|India|0.75|G|Right-hand bat|Right-arm off-spin",
+"Prithvi Shaw|BAT|India|1|D|Right-hand bat|—",
+"Rahul Tripathi|BAT|India|1|D|Right-hand bat|—",
+"Sarfaraz Khan|BAT|India|0.75|G|Right-hand bat|Right-arm leg-spin",
+"Shivam Mavi|BOWL|India|1|D|Right-hand bat|Right-arm fast-medium",
+"Harshal Patel|BOWL|India|2|E|Right-hand bat|Right-arm medium",
+"Kuldeep Yadav|BOWL|India|2|E|Left-hand bat|Left-arm wrist-spin",
+"Yuzvendra Chahal|BOWL|India|2|E|Right-hand bat|Right-arm leg-spin",
+"Varun Chakaravarthy|BOWL|India|2|E|Right-hand bat|Right-arm mystery-spin",
+"Ravi Bishnoi|BOWL|India|1.5|D|Right-hand bat|Right-arm leg-spin",
+"Arshdeep Singh|BOWL|India|2|E|Left-hand bat|Left-arm fast-medium",
+"Mohammed Siraj|BOWL|India|2|E|Right-hand bat|Right-arm fast",
+"Bhuvneshwar Kumar|BOWL|India|1.5|D|Right-hand bat|Right-arm medium",
+"Deepak Chahar|BOWL|India|1.5|D|Right-hand bat|Right-arm medium",
+"Harshit Rana|BOWL|India|2|E|Right-hand bat|Right-arm fast",
+"Mohammed Shami|BOWL|India|2|E|Right-hand bat|Right-arm fast",
+"T Natarajan|BOWL|India|1.5|D|Left-hand bat|Left-arm fast-medium",
+"Sandeep Sharma|BOWL|India|1.5|D|Right-hand bat|Right-arm medium",
+"Jaydev Unadkat|BOWL|India|1|D|Right-hand bat|Left-arm fast-medium",
+"Umran Malik|BOWL|India|1.5|D|Right-hand bat|Right-arm fast",
+"Prasidh Krishna|BOWL|India|1.5|D|Right-hand bat|Right-arm fast",
+"Avesh Khan|BOWL|India|1.5|D|Right-hand bat|Right-arm fast-medium",
+"Khaleel Ahmed|BOWL|India|1.5|D|Left-hand bat|Left-arm fast-medium",
+"Navdeep Saini|BOWL|India|1|D|Right-hand bat|Right-arm fast",
+"Chetan Sakariya|BOWL|India|0.75|G|Left-hand bat|Left-arm fast-medium",
+"Karthik Tyagi|BOWL|India|0.75|G|Right-hand bat|Right-arm fast",
+"Dhruv Jurel|WK|India|1|D|Right-hand bat|—",
+"Prabhsimran Singh|WK|India|1|D|Right-hand bat|—",
+"Jitesh Sharma|WK|India|1.5|D|Right-hand bat|—",
+"Abishek Porel|WK|India|1.5|D|Left-hand bat|—",
+"Yash Dhull|BAT|India|0.75|G|Right-hand bat|Right-arm off-spin",
+"Mayank Agarwal|BAT|India|1|D|Right-hand bat|—",
+"Aman Khan|AR|India|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Arshin Kulkarni|AR|India|0.5|G|Right-hand bat|Right-arm medium",
+"Sachin Baby|BAT|India|0.5|G|Left-hand bat|Right-arm off-spin",
+"N Jagadeesan|WK|India|0.75|G|Right-hand bat|—",
+"Angkrish Raghuvanshi|BAT|India|0.75|G|Right-hand bat|—",
+"Vaibhav Sooryavanshi|BAT|India|0.5|E|Right-hand bat|Right-arm off-spin",
+"Vaibhav Arora|BOWL|India|1|D|Right-hand bat|Right-arm fast-medium",
+"Sai Sudharsan|BAT|India|2|E|Left-hand bat|—",
+"Sameer Rizvi|AR|India|0.5|G|Right-hand bat|Right-arm off-spin",
+"Nehal Wadhera|BAT|India|0.75|G|Left-hand bat|Right-arm medium",
+"Ramandeep Singh|AR|India|0.75|G|Right-hand bat|Right-arm medium",
+"Ashutosh Sharma|BAT|India|1|D|Right-hand bat|—",
+"Shashank Singh|BAT|India|1|D|Right-hand bat|Right-arm off-spin",
+"Robin Minz|WK|India|0.5|G|Left-hand bat|—",
+"Vishnu Vinod|WK|India|0.5|G|Right-hand bat|—",
+"Anmolpreet Singh|BAT|India|0.5|G|Right-hand bat|—",
+"Arjun Tendulkar|BOWL|India|0.3|G|Left-hand bat|Left-arm medium",
+"Raj Angad Bawa|AR|India|0.5|G|Left-hand bat|Right-arm fast-medium",
+"Ayush Mhatre|BAT|India|0.3|G|Right-hand bat|—",
+"Kumar Kartikeya|BOWL|India|0.5|G|Left-hand bat|Left-arm wrist-spin",
+"Murugan Ashwin|BOWL|India|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Piyush Chawla|BOWL|India|0.5|G|Left-hand bat|Right-arm leg-spin",
+"R Sai Kishore|BOWL|India|1|D|Left-hand bat|Left-arm orthodox",
+"Harpreet Brar|AR|India|0.75|G|Left-hand bat|Left-arm orthodox",
+"Lalit Yadav|AR|India|0.5|G|Right-hand bat|Right-arm off-spin",
+"Hrithik Shokeen|AR|India|0.3|G|Right-hand bat|Right-arm off-spin",
+"Prashant Solanki|BOWL|India|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Yash Raj Punja|BOWL|India|0.3|G|Right-hand bat|Right-arm leg-spin",
+"Shreyas Gopal|BOWL|India|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Rahul Chahar|BOWL|India|1|D|Right-hand bat|Right-arm leg-spin",
+"Mayank Markande|BOWL|India|0.75|G|Right-hand bat|Right-arm leg-spin",
+"Rohan Kunnummal|BAT|India|0.3|G|Right-hand bat|—",
+"Akash Deep|BOWL|India|1|D|Right-hand bat|Right-arm fast-medium",
+"Yudhvir Singh|AR|India|0.5|G|Right-hand bat|Right-arm medium",
+"Vijaykumar Vyshak|BOWL|India|0.75|G|Right-hand bat|Right-arm fast-medium",
+"Ankit Rajpoot|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Simarjeet Singh|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Mohsin Khan|BOWL|India|0.75|G|Left-hand bat|Left-arm fast-medium",
+"Mukesh Kumar|BOWL|India|0.75|G|Right-hand bat|Right-arm medium",
+"Yash Thakur|BOWL|India|0.75|G|Right-hand bat|Right-arm medium",
+"Rasikh Dar|BOWL|India|0.5|G|Right-hand bat|Right-arm medium-fast",
+"Zeeshan Ansari|BOWL|India|0.3|G|Right-hand bat|Right-arm leg-spin",
+"Akash Madhwal|BOWL|India|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Abhinav Manohar|BAT|India|0.75|G|Right-hand bat|—",
+"Mangesh Yadav|AR|India|0.5|G|Right-hand bat|Right-arm off-spin",
+"Akash Singh|BOWL|India|0.5|G|Right-hand bat|Right-arm medium",
+"Vicky Ostwal|AR|India|0.3|G|Left-hand bat|Left-arm orthodox",
+"Ripal Patel|AR|India|0.5|G|Right-hand bat|Right-arm medium",
+"K Gowtham|AR|India|0.75|G|Right-hand bat|Right-arm off-spin",
+"Kedar Jadhav|BAT|India|0.5|G|Right-hand bat|Right-arm off-spin",
+"Rahul Tewatia|AR|India|1|D|Left-hand bat|Right-arm leg-spin",
+"Swapnil Singh|AR|India|0.3|G|Left-hand bat|Left-arm orthodox",
+"Ajay Mandal|AR|India|0.3|G|Left-hand bat|Left-arm orthodox",
+"Manav Suthar|BOWL|India|0.5|G|Left-hand bat|Left-arm orthodox",
+"Harnoor Singh|BAT|India|0.3|G|Left-hand bat|—",
+"Sahil Parakh|BAT|India|0.3|G|Right-hand bat|—",
+"Vihaan Malhotra|BAT|India|0.3|G|Right-hand bat|—",
+"Luvnith Sisodia|WK|India|0.3|G|Right-hand bat|—",
+"Salil Arora|WK|India|0.3|G|Right-hand bat|—",
+"Shubham Garhwal|BAT|India|0.3|G|Right-hand bat|—",
+"Digvesh Rathi|BOWL|India|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Onkar Tarmale|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Prashant Veer|AR|India|0.3|G|Left-hand bat|Left-arm orthodox",
+"Shubham Sharma|AR|India|0.3|G|Right-hand bat|Right-arm off-spin",
+"Ashwani Kumar|BOWL|India|0.5|G|Left-hand bat|Left-arm medium-fast",
+"Harnoor Pannu|BAT|India|0.3|G|Right-hand bat|—",
+"Kanishk Chouhan|AR|India|0.3|G|Right-hand bat|Right-arm medium",
+"Suryansh Shedge|AR|India|0.3|G|Right-hand bat|Right-arm medium",
+"Tanay Thyagarajan|BOWL|India|0.3|G|Left-hand bat|Left-arm orthodox",
+"Vijay Shankar|AR|India|0.5|G|Right-hand bat|Right-arm medium",
+"Virat Singh|BAT|India|0.5|G|Left-hand bat|—",
+"Yashpal Singh|BAT|India|0.3|G|Right-hand bat|Right-arm off-spin",
+"Krish Bhagat|BAT|India|0.3|G|Right-hand bat|—",
+"Rohan Patil|BAT|India|0.3|G|Right-hand bat|—",
+"Ritik Tada|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Pulkit Narang|BOWL|India|0.3|G|Right-hand bat|Right-arm off-spin",
+"Ayush Badoni|AR|India|0.75|G|Right-hand bat|Right-arm off-spin",
+"Amit Kumar|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Monu Kumar|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Gaurav Gambhir|BOWL|India|0.3|G|Right-hand bat|Right-arm leg-spin",
+"Aman Rao|BAT|India|0.3|G|Right-hand bat|—",
+"Aneeshwar Gautam|AR|India|0.3|G|Left-hand bat|Left-arm orthodox",
+"Pravin Dubey|BOWL|India|0.3|G|Right-hand bat|Right-arm leg-spin",
+"Prince Yadav|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Ankit Kumar|BAT|India|0.3|G|Right-hand bat|—",
+"Vignesh Puthur|BOWL|India|0.3|G|Left-hand bat|Left-arm wrist-spin",
+"Sakib Hussain|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Mohd Izhar|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Auqib Nabi Dar|BOWL|India|0.3|G|Right-hand bat|Right-arm medium-fast",
+"Brijesh Sharma|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Money Grewal|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Karteek Sharma|BOWL|India|0.3|G|Right-hand bat|Right-arm off-spin",
+"Arpit Vasavada|BAT|India|0.3|G|Left-hand bat|—",
+"Pradosh Ranjan Paul|BAT|India|0.3|G|Left-hand bat|—",
+"Ashwin Hebbar|BAT|India|0.3|G|Right-hand bat|—",
+"Darshan Nalkande|AR|India|0.3|G|Right-hand bat|Right-arm medium-fast",
+"Ishan Porel|BOWL|India|0.3|G|Right-hand bat|Right-arm medium-fast",
+"Chirag Gandhi|BAT|India|0.3|G|Right-hand bat|—",
+"M Mohammed|AR|India|0.3|G|Right-hand bat|Right-arm medium",
+"Ravi Kumar|BOWL|India|0.3|G|Left-hand bat|Left-arm medium",
+"Amanpreet Singh|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Kartik Sharma|WK|India|0.3|E|Right-hand bat|—",
+"Aryan Juyal|WK|India|0.3|G|Right-hand bat|—",
+"Anuj Rawat|WK|India|0.5|G|Left-hand bat|—",
+"Kumar Kushagra|WK|India|0.3|G|Right-hand bat|—",
+"Atharva Taide|BAT|India|0.3|G|Left-hand bat|—",
+"B Indrajith|BAT|India|0.3|G|Right-hand bat|—",
+"Sheldon Jackson|WK|India|0.3|G|Right-hand bat|—",
+"Vivek Singh|BAT|India|0.3|G|Left-hand bat|—",
+"Baba Aparajith|AR|India|0.3|G|Right-hand bat|Right-arm off-spin",
+"M Siddharth|BOWL|India|0.3|G|Left-hand bat|Left-arm orthodox",
+"Pradeep Sangwan|BOWL|India|0.3|G|Left-hand bat|Left-arm medium",
+"Priyam Garg|BAT|India|0.3|G|Right-hand bat|—",
+"R Samarth|BAT|India|0.3|G|Right-hand bat|—",
+"Sandeep Warrier|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Saurabh Kumar|AR|India|0.3|G|Left-hand bat|Left-arm orthodox",
+"Shaik Rasheed|BAT|India|0.3|G|Right-hand bat|—",
+"Siddhesh Lad|BAT|India|0.3|G|Right-hand bat|—",
+"Simran Singh|WK|India|0.3|G|Right-hand bat|—",
+"Vasanth Kumar|BAT|India|0.3|G|Right-hand bat|—",
+"Ankit Bawne|BAT|India|0.3|G|Right-hand bat|—",
+"Amit Mishra|BOWL|India|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Ishant Sharma|BOWL|India|0.5|G|Right-hand bat|Right-arm fast",
+"Umesh Yadav|BOWL|India|0.5|G|Right-hand bat|Right-arm fast",
+"Mohit Sharma|BOWL|India|0.5|G|Right-hand bat|Right-arm medium",
+"Vinay Kumar|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Dhawal Kulkarni|BOWL|India|0.3|G|Right-hand bat|Right-arm medium",
+"Ajinkya Rahane|BAT|India|0.5|G|Right-hand bat|—",
+"Wriddhiman Saha|WK|India|0.5|G|Right-hand bat|—",
+"Parthiv Patel|WK|India|0.3|G|Left-hand bat|—",
+"Dinesh Karthik|WK|India|0.5|G|Right-hand bat|—",
+"Pat Cummins|BOWL|Australia|2|E|Right-hand bat|Right-arm fast",
+"Mitchell Starc|BOWL|Australia|2|E|Left-hand bat|Left-arm fast",
+"Josh Hazlewood|BOWL|Australia|2|E|Left-hand bat|Right-arm fast",
+"Mitchell Marsh|AR|Australia|2|E|Right-hand bat|Right-arm medium",
+"Marcus Stoinis|AR|Australia|1.5|D|Right-hand bat|Right-arm medium",
+"Glenn Maxwell|AR|Australia|2|E|Right-hand bat|Right-arm off-spin",
+"Travis Head|BAT|Australia|2|E|Left-hand bat|Right-arm off-spin",
+"Steve Smith|BAT|Australia|2|E|Right-hand bat|Right-arm leg-spin",
+"David Warner|BAT|Australia|2|E|Left-hand bat|—",
+"Marnus Labuschagne|BAT|Australia|1.5|D|Right-hand bat|Right-arm leg-spin",
+"Cameron Green|AR|Australia|2|E|Right-hand bat|Right-arm fast-medium",
+"Jake Fraser-McGurk|BAT|Australia|1.5|D|Right-hand bat|—",
+"Spencer Johnson|BOWL|Australia|1.5|D|Right-hand bat|Left-arm fast",
+"Riley Meredith|BOWL|Australia|1|D|Right-hand bat|Right-arm fast",
+"Tim David|BAT|Australia|1.5|D|Right-hand bat|Right-arm off-spin",
+"Matthew Wade|WK|Australia|1|D|Left-hand bat|—",
+"Josh Inglis|WK|Australia|2|E|Right-hand bat|—",
+"Jhye Richardson|BOWL|Australia|1|D|Right-hand bat|Right-arm fast",
+"Nathan Ellis|BOWL|Australia|1|D|Right-hand bat|Right-arm fast-medium",
+"Ben Dwarshuis|AR|Australia|0.75|G|Left-hand bat|Left-arm fast-medium",
+"Adam Zampa|BOWL|Australia|1.5|D|Right-hand bat|Right-arm leg-spin",
+"Matt Short|AR|Australia|1.5|D|Right-hand bat|Right-arm off-spin",
+"Xavier Bartlett|BOWL|Australia|0.75|G|Right-hand bat|Right-arm fast-medium",
+"Will Sutherland|AR|Australia|1|D|Right-hand bat|Right-arm fast-medium",
+"Jack Edwards|AR|Australia|0.5|G|Right-hand bat|Right-arm medium",
+"Tom Rogers|BOWL|Australia|0.75|G|Left-hand bat|Left-arm fast-medium",
+"Alex Carey|WK|Australia|1|D|Left-hand bat|—",
+"Marcus Harris|BAT|Australia|0.5|G|Left-hand bat|—",
+"Sean Abbott|AR|Australia|0.75|G|Right-hand bat|Right-arm fast-medium",
+"Kane Richardson|BOWL|Australia|0.75|G|Right-hand bat|Right-arm fast",
+"Jason Behrendorff|BOWL|Australia|0.75|G|Right-hand bat|Left-arm fast",
+"Peter Handscomb|WK|Australia|0.3|G|Right-hand bat|—",
+"Ben McDermott|WK|Australia|0.5|G|Right-hand bat|—",
+"Aaron Hardie|AR|Australia|1|D|Right-hand bat|Right-arm fast-medium",
+"Nathan Lyon|BOWL|Australia|0.5|G|Right-hand bat|Right-arm off-spin",
+"Mitchell Swepson|BOWL|Australia|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Todd Murphy|BOWL|Australia|0.5|G|Left-hand bat|Right-arm off-spin",
+"Chris Green|BOWL|Australia|0.5|G|Right-hand bat|Right-arm off-spin",
+"Daniel Sams|BOWL|Australia|0.75|G|Right-hand bat|Left-arm medium-fast",
+"D'Arcy Short|BAT|Australia|0.5|G|Left-hand bat|Left-arm wrist-spin",
+"Ashton Agar|BOWL|Australia|0.75|G|Left-hand bat|Left-arm orthodox",
+"Joe Burns|BAT|Australia|0.3|G|Right-hand bat|—",
+"Moises Henriques|AR|Australia|0.5|G|Right-hand bat|Right-arm medium",
+"Ben Cutting|AR|Australia|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Kagiso Rabada|BOWL|South Africa|2|E|Right-hand bat|Right-arm fast",
+"Anrich Nortje|BOWL|South Africa|1.5|D|Right-hand bat|Right-arm fast",
+"Lungi Ngidi|BOWL|South Africa|1|D|Right-hand bat|Right-arm fast",
+"Aiden Markram|BAT|South Africa|2|E|Right-hand bat|Right-arm off-spin",
+"Heinrich Klaasen|WK|South Africa|2|E|Right-hand bat|—",
+"Quinton de Kock|WK|South Africa|2|E|Left-hand bat|—",
+"David Miller|BAT|South Africa|1.5|D|Left-hand bat|—",
+"Faf du Plessis|BAT|South Africa|1.5|D|Right-hand bat|Right-arm leg-spin",
+"Keshav Maharaj|BOWL|South Africa|1.5|D|Right-hand bat|Left-arm orthodox",
+"Tabraiz Shamsi|BOWL|South Africa|1.5|D|Right-hand bat|Left-arm wrist-spin",
+"Rassie van der Dussen|BAT|South Africa|1.5|D|Right-hand bat|—",
+"Tristan Stubbs|BAT|South Africa|2|E|Right-hand bat|Right-arm off-spin",
+"Dewald Brevis|BAT|South Africa|1.5|D|Right-hand bat|Right-arm leg-spin",
+"Marco Jansen|AR|South Africa|2|E|Right-hand bat|Left-arm fast",
+"Gerald Coetzee|BOWL|South Africa|1.5|D|Right-hand bat|Right-arm fast",
+"Kwena Maphaka|BOWL|South Africa|0.3|D|Left-hand bat|Left-arm fast",
+"Lhuan-dre Pretorius|WK|South Africa|0.3|D|Left-hand bat|—",
+"Tony de Zorzi|BAT|South Africa|0.75|G|Left-hand bat|—",
+"Ryan Rickelton|WK|South Africa|1.5|D|Left-hand bat|—",
+"Matthew Breetzke|BAT|South Africa|0.5|G|Right-hand bat|—",
+"Reeza Hendricks|BAT|South Africa|1|D|Right-hand bat|—",
+"Wiaan Mulder|AR|South Africa|1|D|Right-hand bat|Right-arm medium",
+"Wayne Parnell|AR|South Africa|0.75|G|Left-hand bat|Left-arm medium-fast",
+"Junior Dala|BOWL|South Africa|0.3|G|Right-hand bat|Right-arm fast",
+"Beuran Hendricks|BOWL|South Africa|0.5|G|Left-hand bat|Left-arm fast-medium",
+"Morne Morkel|BOWL|South Africa|0.5|G|Left-hand bat|Right-arm fast",
+"Imran Tahir|BOWL|South Africa|0.75|G|Right-hand bat|Right-arm leg-spin",
+"Chris Morris|AR|South Africa|1|D|Right-hand bat|Right-arm fast-medium",
+"Dwaine Pretorius|AR|South Africa|0.75|G|Right-hand bat|Right-arm medium-fast",
+"Andile Phehlukwayo|AR|South Africa|0.75|G|Left-hand bat|Right-arm medium-fast",
+"Temba Bavuma|BAT|South Africa|0.5|G|Right-hand bat|Right-arm medium",
+"Janneman Malan|BAT|South Africa|0.5|G|Right-hand bat|—",
+"Colin Ingram|BAT|South Africa|0.5|G|Left-hand bat|—",
+"Migael Pretorius|AR|South Africa|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Lizaad Williams|BOWL|South Africa|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Bjorn Fortuin|BOWL|South Africa|0.5|G|Right-hand bat|Left-arm orthodox",
+"Sisanda Magala|BOWL|South Africa|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Dane Paterson|BOWL|South Africa|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Rashid Khan|BOWL|Afghanistan|2|E|Right-hand bat|Right-arm leg-spin",
+"Mohammad Nabi|AR|Afghanistan|1|D|Right-hand bat|Right-arm off-spin",
+"Mujeeb Ur Rahman|BOWL|Afghanistan|1.5|D|Right-hand bat|Right-arm off-spin",
+"Naveen-ul-Haq|BOWL|Afghanistan|1.5|D|Right-hand bat|Right-arm fast-medium",
+"Fazalhaq Farooqi|BOWL|Afghanistan|1.5|D|Left-hand bat|Left-arm fast-medium",
+"Rahmanullah Gurbaz|WK|Afghanistan|1.5|D|Right-hand bat|—",
+"Azmatullah Omarzai|AR|Afghanistan|1.5|D|Right-hand bat|Right-arm medium-fast",
+"Gulbadin Naib|AR|Afghanistan|0.5|G|Right-hand bat|Right-arm medium-fast",
+"Noor Ahmad|BOWL|Afghanistan|2|E|Left-hand bat|Left-arm wrist-spin",
+"Ibrahim Zadran|BAT|Afghanistan|0.75|G|Right-hand bat|—",
+"Karim Janat|AR|Afghanistan|0.3|G|Right-hand bat|Right-arm medium-fast",
+"Nijat Masood|BOWL|Afghanistan|0.3|G|Right-hand bat|Right-arm fast-medium",
+"Sharafuddin Ashraf|AR|Afghanistan|0.3|G|Left-hand bat|Left-arm orthodox",
+"Fareed Ahmad|BOWL|Afghanistan|0.3|G|Left-hand bat|Left-arm fast-medium",
+"Jos Buttler|WK|England|2|E|Right-hand bat|—",
+"Ben Stokes|AR|England|2|E|Left-hand bat|Right-arm fast-medium",
+"Jonny Bairstow|WK|England|1.5|D|Right-hand bat|—",
+"Jofra Archer|BOWL|England|2|E|Right-hand bat|Right-arm fast",
+"Sam Curran|AR|England|1.5|D|Left-hand bat|Left-arm medium-fast",
+"Liam Livingstone|AR|England|2|E|Right-hand bat|Right-arm leg-spin",
+"Phil Salt|WK|England|2|E|Right-hand bat|—",
+"Harry Brook|BAT|England|2|E|Right-hand bat|Right-arm medium",
+"Will Jacks|AR|England|1.5|D|Right-hand bat|Right-arm off-spin",
+"Reece Topley|BOWL|England|1|D|Right-hand bat|Left-arm fast-medium",
+"Mark Wood|BOWL|England|1.5|D|Right-hand bat|Right-arm fast",
+"Adil Rashid|BOWL|England|1|D|Right-hand bat|Right-arm leg-spin",
+"Chris Woakes|AR|England|1|D|Right-hand bat|Right-arm fast-medium",
+"Moeen Ali|AR|England|1.5|D|Left-hand bat|Right-arm off-spin",
+"Ben Duckett|BAT|England|1.5|D|Left-hand bat|—",
+"Jacob Bethell|AR|England|1.5|D|Left-hand bat|Left-arm orthodox",
+"Jamie Smith|WK|England|1.5|D|Right-hand bat|—",
+"Tom Banton|WK|England|1|D|Right-hand bat|—",
+"Dan Lawrence|AR|England|1|D|Right-hand bat|Right-arm off-spin",
+"Luke Wood|BOWL|England|0.75|G|Left-hand bat|Left-arm fast-medium",
+"Jordan Cox|WK|England|0.5|G|Right-hand bat|—",
+"Will Smeed|BAT|England|0.5|G|Right-hand bat|—",
+"Sam Billings|WK|England|0.5|G|Right-hand bat|—",
+"Ollie Pope|WK|England|1|D|Right-hand bat|—",
+"Gus Atkinson|BOWL|England|1|D|Right-hand bat|Right-arm fast-medium",
+"James Anderson|BOWL|England|0.75|G|Left-hand bat|Right-arm fast-medium",
+"Alex Hales|BAT|England|1|D|Right-hand bat|—",
+"Dawid Malan|BAT|England|1|D|Left-hand bat|Right-arm leg-spin",
+"Joe Root|BAT|England|1.5|D|Right-hand bat|Right-arm off-spin",
+"Ben Foakes|WK|England|0.5|G|Right-hand bat|—",
+"Ollie Robinson|BOWL|England|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Brydon Carse|AR|England|0.75|G|Right-hand bat|Right-arm fast",
+"Saqib Mahmood|BOWL|England|0.75|G|Right-hand bat|Right-arm fast",
+"David Willey|AR|England|0.5|G|Left-hand bat|Left-arm medium-fast",
+"Tymal Mills|BOWL|England|0.5|G|Right-hand bat|Left-arm fast",
+"Chris Jordan|BOWL|England|0.75|G|Right-hand bat|Right-arm fast-medium",
+"Richard Gleeson|BOWL|England|0.5|G|Right-hand bat|Right-arm fast",
+"Matthew Parkinson|BOWL|England|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Mason Crane|BOWL|England|0.3|G|Right-hand bat|Right-arm leg-spin",
+"Laurie Evans|BAT|England|0.5|G|Right-hand bat|—",
+"James Vince|BAT|England|0.5|G|Right-hand bat|—",
+"Joe Clarke|WK|England|0.5|G|Right-hand bat|—",
+"Tom Kohler-Cadmore|BAT|England|0.5|G|Right-hand bat|—",
+"Dan Worrall|BOWL|England|0.3|G|Right-hand bat|Right-arm fast-medium",
+"Jason Roy|BAT|England|1|D|Right-hand bat|—",
+"Trent Boult|BOWL|New Zealand|2|E|Right-hand bat|Left-arm fast",
+"Kane Williamson|BAT|New Zealand|2|E|Right-hand bat|Right-arm off-spin",
+"Devon Conway|BAT|New Zealand|1.5|D|Left-hand bat|—",
+"Mitchell Santner|AR|New Zealand|2|E|Left-hand bat|Left-arm orthodox",
+"Kyle Jamieson|AR|New Zealand|1.5|D|Right-hand bat|Right-arm fast-medium",
+"Rachin Ravindra|AR|New Zealand|2|E|Left-hand bat|Left-arm orthodox",
+"Matt Henry|BOWL|New Zealand|1.5|D|Right-hand bat|Right-arm fast-medium",
+"Tim Seifert|WK|New Zealand|1|D|Right-hand bat|—",
+"Lockie Ferguson|BOWL|New Zealand|1.5|D|Right-hand bat|Right-arm fast",
+"Ish Sodhi|BOWL|New Zealand|1|D|Right-hand bat|Right-arm leg-spin",
+"Glenn Phillips|WK|New Zealand|1.5|D|Right-hand bat|Right-arm off-spin",
+"Daryl Mitchell|AR|New Zealand|1.5|D|Right-hand bat|Right-arm medium",
+"Finn Allen|BAT|New Zealand|1.5|D|Right-hand bat|—",
+"Adam Milne|BOWL|New Zealand|1|D|Right-hand bat|Right-arm fast",
+"Jacob Duffy|BOWL|New Zealand|1|D|Right-hand bat|Right-arm fast-medium",
+"Mark Chapman|BAT|New Zealand|1|D|Left-hand bat|Left-arm wrist-spin",
+"Will Young|BAT|New Zealand|0.75|G|Right-hand bat|—",
+"Ben Sears|BOWL|New Zealand|0.75|G|Right-hand bat|Right-arm fast-medium",
+"Michael Bracewell|AR|New Zealand|1|D|Left-hand bat|Right-arm off-spin",
+"Tim Southee|BOWL|New Zealand|1|D|Right-hand bat|Right-arm fast-medium",
+"Colin de Grandhomme|AR|New Zealand|0.75|G|Right-hand bat|Right-arm medium-fast",
+"Tom Blundell|WK|New Zealand|0.5|G|Right-hand bat|—",
+"Tom Latham|WK|New Zealand|1|D|Left-hand bat|—",
+"Jimmy Neesham|AR|New Zealand|0.75|G|Left-hand bat|Right-arm medium-fast",
+"Scott Kuggeleijn|BOWL|New Zealand|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Blair Tickner|BOWL|New Zealand|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Doug Bracewell|AR|New Zealand|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Ben Lister|BOWL|New Zealand|0.5|G|Right-hand bat|Left-arm fast-medium",
+"Nicholas Pooran|WK|West Indies|2|E|Left-hand bat|—",
+"Kieron Pollard|AR|West Indies|1|D|Right-hand bat|Right-arm medium-fast",
+"Andre Russell|AR|West Indies|1.5|D|Right-hand bat|Right-arm fast",
+"Shimron Hetmyer|BAT|West Indies|1.5|D|Left-hand bat|—",
+"Rovman Powell|BAT|West Indies|1.5|D|Right-hand bat|Right-arm medium",
+"Jason Holder|AR|West Indies|1.5|D|Right-hand bat|Right-arm fast-medium",
+"Akeal Hosein|BOWL|West Indies|1.5|D|Left-hand bat|Left-arm orthodox",
+"Alzarri Joseph|BOWL|West Indies|1.5|D|Right-hand bat|Right-arm fast",
+"Romario Shepherd|AR|West Indies|1.5|D|Right-hand bat|Right-arm fast-medium",
+"Obed McCoy|BOWL|West Indies|1|D|Left-hand bat|Left-arm fast-medium",
+"Shai Hope|WK|West Indies|1|D|Right-hand bat|—",
+"Roston Chase|AR|West Indies|1|D|Right-hand bat|Right-arm off-spin",
+"Sherfane Rutherford|AR|West Indies|1|D|Left-hand bat|Right-arm medium",
+"Shamar Joseph|BOWL|West Indies|1|D|Left-hand bat|Right-arm fast",
+"Keacy Carty|BAT|West Indies|0.5|G|Right-hand bat|—",
+"Kyle Mayers|AR|West Indies|1|D|Left-hand bat|Right-arm medium",
+"Brandon King|BAT|West Indies|1|D|Right-hand bat|—",
+"Johnson Charles|WK|West Indies|0.75|G|Right-hand bat|—",
+"Evin Lewis|BAT|West Indies|0.75|G|Left-hand bat|—",
+"Lendl Simmons|BAT|West Indies|0.3|G|Right-hand bat|—",
+"Sunil Narine|AR|West Indies|2|E|Left-hand bat|Right-arm off-spin",
+"Ravi Rampaul|BOWL|West Indies|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Hayden Walsh|BOWL|West Indies|0.5|G|Left-hand bat|Right-arm leg-spin",
+"Gudakesh Motie|BOWL|West Indies|1|D|Left-hand bat|Left-arm orthodox",
+"Jayden Seales|BOWL|West Indies|0.75|G|Left-hand bat|Right-arm fast-medium",
+"Anderson Phillip|BOWL|West Indies|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Odean Smith|AR|West Indies|0.75|G|Right-hand bat|Right-arm medium-fast",
+"Dominic Drakes|BOWL|West Indies|0.5|G|Left-hand bat|Left-arm medium-fast",
+"Keemo Paul|AR|West Indies|0.75|G|Right-hand bat|Right-arm medium-fast",
+"Oshane Thomas|BOWL|West Indies|0.5|G|Left-hand bat|Right-arm fast",
+"Kirk McKenzie|BAT|West Indies|0.3|G|Left-hand bat|—",
+"Alick Athanaze|BAT|West Indies|0.3|G|Left-hand bat|Right-arm off-spin",
+"Tevin Imlach|WK|West Indies|0.3|G|Right-hand bat|—",
+"Wanindu Hasaranga|AR|Sri Lanka|2|E|Right-hand bat|Right-arm leg-spin",
+"Maheesh Theekshana|BOWL|Sri Lanka|1.5|D|Right-hand bat|Right-arm off-spin",
+"Matheesha Pathirana|BOWL|Sri Lanka|2|E|Right-hand bat|Right-arm fast",
+"Dasun Shanaka|AR|Sri Lanka|0.75|G|Right-hand bat|Right-arm medium",
+"Charith Asalanka|BAT|Sri Lanka|1.5|D|Left-hand bat|Right-arm off-spin",
+"Pathum Nissanka|BAT|Sri Lanka|1|D|Right-hand bat|—",
+"Dushmantha Chameera|BOWL|Sri Lanka|1|D|Right-hand bat|Right-arm fast",
+"Nuwan Thushara|BOWL|Sri Lanka|1|D|Right-hand bat|Right-arm fast-medium",
+"Dilshan Madushanka|BOWL|Sri Lanka|1|D|Left-hand bat|Left-arm fast-medium",
+"Kusal Mendis|WK|Sri Lanka|1|D|Right-hand bat|—",
+"Kusal Perera|WK|Sri Lanka|1|D|Left-hand bat|—",
+"Danushka Gunathilaka|BAT|Sri Lanka|0.5|G|Left-hand bat|Right-arm off-spin",
+"Avishka Fernando|BAT|Sri Lanka|0.5|G|Right-hand bat|—",
+"Kamindu Mendis|AR|Sri Lanka|1.5|D|Left-hand bat|Left-arm orthodox",
+"Angelo Mathews|AR|Sri Lanka|0.75|G|Right-hand bat|Right-arm medium",
+"Thisara Perera|AR|Sri Lanka|0.5|G|Left-hand bat|Right-arm medium-fast",
+"Isuru Udana|BOWL|Sri Lanka|0.5|G|Right-hand bat|Left-arm fast-medium",
+"Lahiru Kumara|BOWL|Sri Lanka|0.5|G|Left-hand bat|Right-arm fast",
+"Kasun Rajitha|BOWL|Sri Lanka|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Dunith Wellalage|AR|Sri Lanka|0.75|G|Left-hand bat|Left-arm orthodox",
+"Chamika Karunaratne|AR|Sri Lanka|0.5|G|Right-hand bat|Right-arm medium-fast",
+"Bhanuka Rajapaksa|BAT|Sri Lanka|0.75|G|Left-hand bat|—",
+"Sadeera Samarawickrama|WK|Sri Lanka|0.5|G|Right-hand bat|—",
+"Dinesh Chandimal|WK|Sri Lanka|0.3|G|Right-hand bat|—",
+"Niroshan Dickwella|WK|Sri Lanka|0.5|G|Left-hand bat|—",
+"Akila Dananjaya|BOWL|Sri Lanka|0.3|G|Left-hand bat|Right-arm off-spin",
+"Asitha Fernando|BOWL|Sri Lanka|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Vijayakanth Viyaskanth|BOWL|Sri Lanka|0.3|G|Right-hand bat|Right-arm leg-spin",
+"Mustafizur Rahman|BOWL|Bangladesh|2|D|Left-hand bat|Left-arm fast-medium",
+"Shakib Al Hasan|AR|Bangladesh|1.5|D|Left-hand bat|Left-arm orthodox",
+"Litton Das|WK|Bangladesh|1|D|Right-hand bat|—",
+"Taskin Ahmed|BOWL|Bangladesh|1|D|Left-hand bat|Right-arm fast",
+"Mehidy Hasan|AR|Bangladesh|0.75|G|Right-hand bat|Right-arm off-spin",
+"Tanzim Hasan|BOWL|Bangladesh|0.5|G|Left-hand bat|Left-arm medium-fast",
+"Towhid Hridoy|BAT|Bangladesh|0.75|G|Right-hand bat|—",
+"Nahid Rana|BOWL|Bangladesh|1|D|Right-hand bat|Right-arm fast",
+"Mahedi Hasan|AR|Bangladesh|0.5|G|Right-hand bat|Right-arm off-spin",
+"Mahmudullah|AR|Bangladesh|0.5|G|Right-hand bat|Right-arm off-spin",
+"Soumya Sarkar|AR|Bangladesh|0.5|G|Left-hand bat|Right-arm medium-fast",
+"Shoriful Islam|BOWL|Bangladesh|0.75|G|Left-hand bat|Left-arm medium-fast",
+"Hasan Mahmud|BOWL|Bangladesh|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Nasum Ahmed|BOWL|Bangladesh|0.3|G|Left-hand bat|Left-arm orthodox",
+"Rishad Hossain|BOWL|Bangladesh|0.75|G|Right-hand bat|Right-arm leg-spin",
+"Jaker Ali|WK|Bangladesh|0.3|G|Right-hand bat|—",
+"Tanzid Hasan|BAT|Bangladesh|0.3|G|Left-hand bat|—",
+"Paul Stirling|BAT|Ireland|0.75|G|Right-hand bat|Right-arm off-spin",
+"Andrew Balbirnie|BAT|Ireland|0.5|G|Right-hand bat|—",
+"Curtis Campher|AR|Ireland|0.5|G|Right-hand bat|Right-arm medium-fast",
+"Barry McCarthy|BOWL|Ireland|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Harry Tector|BAT|Ireland|0.5|G|Right-hand bat|Right-arm off-spin",
+"Lorcan Tucker|WK|Ireland|0.5|G|Right-hand bat|—",
+"Josh Little|BOWL|Ireland|1|D|Right-hand bat|Left-arm fast-medium",
+"Craig Young|BOWL|Ireland|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Mark Adair|AR|Ireland|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Graham Hume|BOWL|Ireland|0.3|G|Left-hand bat|Right-arm medium",
+"George Dockrell|AR|Ireland|0.5|G|Right-hand bat|Left-arm orthodox",
+"Sikandar Raza|AR|Zimbabwe|0.75|G|Right-hand bat|Right-arm off-spin",
+"Blessing Muzarabani|BOWL|Zimbabwe|0.5|G|Right-hand bat|Right-arm fast-medium",
+"Sean Williams|AR|Zimbabwe|0.5|G|Left-hand bat|Left-arm orthodox",
+"Ryan Burl|AR|Zimbabwe|0.5|G|Left-hand bat|Right-arm leg-spin",
+"Richard Ngarava|BOWL|Zimbabwe|0.5|G|Left-hand bat|Left-arm fast-medium",
+"Wellington Masakadza|BOWL|Zimbabwe|0.3|G|Left-hand bat|Left-arm orthodox",
+"Craig Ervine|BAT|Zimbabwe|0.3|G|Left-hand bat|—",
+"Innocent Kaia|BAT|Zimbabwe|0.3|G|Right-hand bat|—",
+"Monank Patel|WK|USA|0.3|G|Right-hand bat|—",
+"Saurabh Netravalkar|BOWL|USA|0.3|G|Right-hand bat|Left-arm fast-medium",
+"Nosthush Kenjige|BOWL|USA|0.3|G|Right-hand bat|Left-arm orthodox",
+"Ali Khan|BOWL|USA|0.3|G|Right-hand bat|Right-arm fast-medium",
+"Corey Anderson|AR|USA|1|D|Left-hand bat|Left-arm medium-fast",
+"Harmeet Singh|AR|USA|0.3|G|Left-hand bat|Left-arm orthodox",
+"Milind Kumar|BAT|USA|0.3|G|Right-hand bat|—",
+"David Wiese|AR|Namibia|0.5|G|Right-hand bat|Right-arm medium-fast",
+"Gerhard Erasmus|AR|Namibia|0.5|G|Right-hand bat|Right-arm off-spin",
+"JJ Smit|AR|Namibia|0.3|G|Right-hand bat|Left-arm medium-fast",
+"Ruben Trumpelmann|BOWL|Namibia|0.3|G|Right-hand bat|Left-arm fast-medium",
+"Sandeep Lamichhane|BOWL|Nepal|0.5|G|Right-hand bat|Right-arm leg-spin",
+"Dipendra Singh Airee|AR|Nepal|0.5|G|Right-hand bat|Right-arm off-spin",
+"Rohit Paudel|BAT|Nepal|0.3|G|Right-hand bat|—",
+"Kushal Bhurtel|BAT|Nepal|0.3|G|Right-hand bat|—",
+"Karan KC|BOWL|Nepal|0.3|G|Right-hand bat|Right-arm medium-fast",
+"Sompal Kami|AR|Nepal|0.3|G|Right-hand bat|Right-arm medium-fast",
+"Basil Hameed|AR|UAE|0.3|G|Right-hand bat|Right-arm off-spin",
+"Muhammad Waseem|WK|UAE|0.3|G|Right-hand bat|—",
+"Vriitya Aravind|WK|UAE|0.3|G|Right-hand bat|—",
+"Aayan Khan|AR|UAE|0.3|G|Left-hand bat|Left-arm orthodox",
+"Bilal Khan|BOWL|Oman|0.3|G|Left-hand bat|Left-arm fast-medium",
+"Zeeshan Maqsood|AR|Oman|0.3|G|Left-hand bat|Left-arm orthodox",
+"Aqib Ilyas|AR|Oman|0.3|G|Right-hand bat|Right-arm off-spin",
+"Assad Vala|AR|PNG|0.3|G|Right-hand bat|Right-arm off-spin",
+"Charles Amini|AR|PNG|0.3|G|Left-hand bat|Left-arm orthodox",
+"Norman Vanua|BOWL|PNG|0.3|G|Right-hand bat|Right-arm medium-fast"
+];
+
+/* ================= BOARD SOURCES ================= */
+const BOARD_SOURCES = {
+  "India":         { board: "BCCI",                     url: "https://www.bcci.tv/players" },
+  "Australia":     { board: "Cricket Australia",        url: "https://www.cricket.com.au/players" },
+  "England":       { board: "ECB",                      url: "https://www.ecb.co.uk/england/men" },
+  "New Zealand":   { board: "NZC",                      url: "https://archive.nzc.nz/" },
+  "South Africa":  { board: "Cricket South Africa",     url: "https://www.cricket.co.za/" },
+  "West Indies":   { board: "Cricket West Indies",      url: "https://www.windiescricket.com/players" },
+  "Sri Lanka":     { board: "Sri Lanka Cricket",        url: "https://srilankacricket.lk/" },
+  "Bangladesh":    { board: "BCB",                      url: "https://www.tigercricket.com.bd/" },
+  "Afghanistan":   { board: "Afghanistan Cricket Board", url: "https://www.cricket.af/" },
+  "Ireland":       { board: "Cricket Ireland",          url: "https://www.cricketireland.ie/" },
+  "Zimbabwe":      { board: "Zimbabwe Cricket",         url: "https://www.zimcricket.org/" }
+};
+const ICC_SOURCE = { board: "ICC", url: "https://www.icc-cricket.com/" };
+function sourceFor(country){ return BOARD_SOURCES[country] || ICC_SOURCE; }
+
+/* ================= ROLE / TIER ================= */
+const ROLE_MAP = {BAT:"Batter",BOWL:"Bowler",AR:"All-rounder",WK:"Wicketkeeper-batter"};
+const TIER_MAP = {E:"Elite",D:"Diamond",G:"Gold",S:"Silver"};
+const TIER_ORDER = {Elite:0,Diamond:1,Gold:2,Silver:3};
+
+/* ================= TEAMS ================= */
+const FRANCHISES = ["CSK","MI","RCB","KKR","SRH","RR","DC","PBKS","GT","LSG"];
+const TEAM_NAMES = {CSK:"Chennai Super Kings",MI:"Mumbai Indians",RCB:"Royal Challengers Bengaluru",KKR:"Kolkata Knight Riders",SRH:"Sunrisers Hyderabad",RR:"Rajasthan Royals",DC:"Delhi Capitals",PBKS:"Punjab Kings",GT:"Gujarat Titans",LSG:"Lucknow Super Giants"};
+const TEAM_NAMES_HI = {CSK:"चेन्नई सुपर किंग्स",MI:"मुंबई इंडियंस",RCB:"रॉयल चैलेंजर्स बेंगलुरु",KKR:"कोलकाता नाइट राइडर्स",SRH:"सनराइजर्स हैदराबाद",RR:"राजस्थान रॉयल्स",DC:"दिल्ली कैपिटल्स",PBKS:"पंजाब किंग्स",GT:"गुजरात टाइटंस",LSG:"लखनऊ सुपर जायंट्स"};
+const TEAM_SHORT_HI = {CSK:"सीएसके",MI:"एमआई",RCB:"आरसीबी",KKR:"केकेआर",SRH:"एसआरएच",RR:"आरआर",DC:"डीसी",PBKS:"पीबीकेएस",GT:"जीटी",LSG:"एलएसजी"};
+
+const AI_STRATEGIES = {
+  CSK:  {label:"Balanced",aggression:0.75,budgetFloor:0.25,roleWeights:{Batter:1,Bowler:1,"All-rounder":1.2,"Wicketkeeper-batter":1},starBias:1.1},
+  MI:   {label:"Star-Focused",aggression:0.90,budgetFloor:0.15,roleWeights:{Batter:1.2,Bowler:1,"All-rounder":1,"Wicketkeeper-batter":1},starBias:1.4},
+  RCB:  {label:"Batting-Focused",aggression:0.80,budgetFloor:0.20,roleWeights:{Batter:1.4,Bowler:0.8,"All-rounder":1,"Wicketkeeper-batter":0.9},starBias:1.2},
+  KKR:  {label:"All-Rounder-Focused",aggression:0.85,budgetFloor:0.20,roleWeights:{Batter:1,Bowler:1,"All-rounder":1.5,"Wicketkeeper-batter":1},starBias:1.0},
+  SRH:  {label:"Bowling-Focused",aggression:0.75,budgetFloor:0.20,roleWeights:{Batter:0.9,Bowler:1.4,"All-rounder":1.1,"Wicketkeeper-batter":1},starBias:0.9},
+  RR:   {label:"Value-for-Money",aggression:0.60,budgetFloor:0.30,roleWeights:{Batter:1,Bowler:1,"All-rounder":1,"Wicketkeeper-batter":1},starBias:0.6},
+  DC:   {label:"Youth-Focused",aggression:0.75,budgetFloor:0.25,roleWeights:{Batter:1.1,Bowler:1,"All-rounder":1,"Wicketkeeper-batter":1},starBias:0.7},
+  PBKS: {label:"Aggressive",aggression:1.00,budgetFloor:0.10,roleWeights:{Batter:1.1,Bowler:1,"All-rounder":1,"Wicketkeeper-batter":1},starBias:1.3},
+  GT:   {label:"Conservative",aggression:0.55,budgetFloor:0.35,roleWeights:{Batter:1,Bowler:1,"All-rounder":1.1,"Wicketkeeper-batter":1},starBias:0.8},
+  LSG:  {label:"Budget-Conscious",aggression:0.65,budgetFloor:0.30,roleWeights:{Batter:1,Bowler:1,"All-rounder":1,"Wicketkeeper-batter":1},starBias:0.7}
+};
+const DEFAULT_STRATEGY = {label:"Balanced",aggression:0.75,budgetFloor:0.25,roleWeights:{Batter:1,Bowler:1,"All-rounder":1,"Wicketkeeper-batter":1},starBias:1.0};
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+function timeoutSignal(ms) {
+  try { if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) return AbortSignal.timeout(ms); } catch(e) {}
+  const ctrl = new AbortController();
+  setTimeout(() => { try { ctrl.abort(); } catch(e) {} }, ms);
+  return ctrl.signal;
+}
+function money(n) {
+  const v = Number(n || 0);
+  if (v > 0 && v < 1) {
+    const lakh = Math.round(v * 100 * 10) / 10;
+    return "₹" + (Number.isInteger(lakh) ? lakh : lakh.toFixed(1)) + " Lakh";
+  }
+  return "₹" + v.toFixed(2) + " Cr";
+}
+function moneySpeech(n, hi) {
+  const v = Number(n || 0);
+  if (v > 0 && v < 1) {
+    const lakh = Math.round(v * 100 * 10) / 10;
+    const num = Number.isInteger(lakh) ? lakh : lakh.toFixed(1);
+    return num + (hi ? " लाख" : " lakh");
+  }
+  const cr = Math.round(v * 100) / 100;
+  const num = Number.isInteger(cr) ? cr : cr.toFixed(1);
+  return num + (hi ? " करोड़" : " crore");
+}
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){ const el=$("toast"); if(!el) return; el.textContent=msg; el.classList.remove("hidden"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.add("hidden"),2200); }
+function hashCode(s){ let h=0; for(let i=0;i<s.length;i++) h=((h<<5)-h+s.charCodeAt(i))|0; return Math.abs(h); }
+function fallbackAvatar(name) {
+  const initials = String(name || "?").split(/\s+/).map(w => w[0]).join("").substring(0, 2).toUpperCase();
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2322345a'/><text x='50' y='58' font-size='40' text-anchor='middle' fill='%23cfe4ff' font-family='sans-serif' font-weight='bold'>${initials}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function generateRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+/* ================= PARSE PLAYER ================= */
+function parsePlayerStr(s, isLegendFlag) {
+  let name, roleRaw, country, base, tierRaw, batStyle, bowlStyle;
+  if (Array.isArray(s)) [name,roleRaw,country,base,tierRaw,batStyle,bowlStyle] = s;
+  else [name,roleRaw,country,base,tierRaw,batStyle,bowlStyle] = s.split("|");
+  const role = ROLE_MAP[roleRaw] || "Batter";
+  let tierRawKey = tierRaw || "G";
+  if (tierRawKey === "G" && Number(base) <= 0.3) tierRawKey = "S";
+  const tier = TIER_MAP[tierRawKey] || "Silver";
+  const rating = tier === "Elite" ? 90 : tier === "Diamond" ? 82 : tier === "Gold" ? 75 : 68;
+  return {
+    name: String(name).trim(),
+    country: String(country || "India").trim(),
+    role, rating, tier,
+    base: Number(base) || 0.3,
+    batStyle: batStyle || "—",
+    bowlStyle: bowlStyle || "—",
+    photo: STAR_PHOTOS[name] || "",
+    isLegend: !!isLegendFlag
+  };
+}
+function dedupe(pool) {
+  const seen = new Set(), out = [];
+  for (const p of pool) {
+    const key = p.name.toLowerCase().trim();
+    if (seen.has(key)) continue;
+    seen.add(key); out.push(p);
+  }
+  return out;
+}
+const LEGENDS_POOL = dedupe(LEGENDS_STR.map(x => parsePlayerStr(x, true)));
+const _activeOnly = dedupe(CURATED_STR.map(x => parsePlayerStr(x, false))).sort((a, b) => {
+  const ta = TIER_ORDER[a.tier], tb = TIER_ORDER[b.tier];
+  if (ta !== tb) return ta - tb;
+  if (b.rating !== a.rating) return b.rating - a.rating;
+  if (b.base !== a.base) return b.base - a.base;
+  return a.name.localeCompare(b.name);
+});
+const MASTER_POOL = (() => {
+  const activeTarget = Math.max(0, MAX_POOL_SIZE - LEGENDS_POOL.length);
+  return dedupe([...LEGENDS_POOL, ..._activeOnly.slice(0, activeTarget)]).slice(0, MAX_POOL_SIZE);
+})();
+
+/* ================= SHUFFLE + SEQUENCE ================= */
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function buildAuctionSequence(pool) {
+  const legends = shuffleArray(pool.filter(p => p.isLegend));
+  const active = pool.filter(p => !p.isLegend);
+  const TIERS = ["Elite","Diamond","Gold","Silver"];
+  const buckets = {};
+  TIERS.forEach(t => (buckets[t] = []));
+  active.forEach(p => {
+    if (buckets[p.tier]) buckets[p.tier].push(p);
+    else buckets["Gold"].push(p);
+  });
+  TIERS.forEach(t => (buckets[t] = shuffleArray(buckets[t])));
+  const totalStructured = Math.min(STRUCTURED_LOTS_LIMIT, Math.ceil(pool.length / LOT_SIZE));
+  const lots = [];
+  let legendIdx = 0;
+  const nextLegend = () => (legendIdx < legends.length ? legends[legendIdx++] : null);
+  for (let n = 0; n < totalStructured; n++) {
+    const lotPlayers = [];
+    const legend = nextLegend();
+    if (legend) lotPlayers.push(legend);
+    const activeSlots = LOT_SIZE - lotPlayers.length;
+    if (activeSlots <= 0) { if (lotPlayers.length) lots.push({phase:"structured",players:lotPlayers}); continue; }
+    const totalRemaining = TIERS.reduce((s,t) => s + buckets[t].length, 0);
+    if (totalRemaining === 0) { if (lotPlayers.length) lots.push({phase:"structured",players:lotPlayers}); continue; }
+    const quotas = {}; let allocated = 0;
+    TIERS.forEach(t => { const exact = (buckets[t].length/totalRemaining)*activeSlots; quotas[t]=Math.floor(exact); allocated+=quotas[t]; });
+    let leftover = activeSlots - allocated;
+    const remainders = TIERS.map(t => ({tier:t, frac:(buckets[t].length/totalRemaining)*activeSlots-quotas[t]})).sort((a,b)=>b.frac-a.frac);
+    let idx = 0;
+    while (leftover > 0 && remainders.length) {
+      const t = remainders[idx % remainders.length].tier;
+      if (quotas[t] < buckets[t].length) { quotas[t]++; leftover--; }
+      idx++; if (idx > 2000) break;
+    }
+    const selected = [];
+    TIERS.forEach(t => { for (let i=0; i<quotas[t]&&buckets[t].length; i++) selected.push(buckets[t].pop()); });
+    while (selected.length < activeSlots) {
+      let added = false;
+      for (const t of TIERS) { if (selected.length<activeSlots&&buckets[t].length){ selected.push(buckets[t].pop()); added=true; break; } }
+      if (!added) break;
+    }
+    lotPlayers.push(...shuffleArray(selected));
+    if (lotPlayers.length) lots.push({phase:"structured",players:lotPlayers});
+  }
+  const remaining = TIERS.flatMap(t => buckets[t]);
+  const shuffledRemaining = shuffleArray(remaining);
+  for (let i=0; i<shuffledRemaining.length; i+=LOT_SIZE) {
+    const chunk = shuffledRemaining.slice(i, i+LOT_SIZE);
+    if (chunk.length) lots.push({phase:"general", players:chunk});
+  }
+  const players = [];
+  lots.forEach((lot, lotIdx) => {
+    const lotNum = lotIdx + 1;
+    const isGeneral = lot.phase === "general";
+    lot.players.forEach((pl, pos) => {
+      players.push({ ...pl, _lotNumber:lotNum, _posInLot:pos+1, _lotPhase:lot.phase, _isGeneralSale:isGeneral });
+    });
+  });
+  return { players, structuredLotsTotal: totalStructured };
+}
+
+/* ================= STATE ================= */
+let roomData = null;
+let currentPlayer = null;
+let idleTimer = null;
+let countdownTimer = null;
+let aiBidTimer = null;
+let idleSecondsLeft = 0;
+let bidSecondsLeft = 0;
+let biddingOpen = false;
+let inCountdown = false;
+let soloMode = false;
+let myUid = "LOCAL_PLAYER";
+let myTeam = "MI";
+let soloAutoBid = false;
+let voiceEnabled = true;
+
+/* ================= FIREBASE ================= */
+let fbApp = null, db = null, auth = null, user = null;
+let roomRef = null;
+let roomUnsub = null;
+let roomCode = null;
+let isHost = false;
+let hostTimers = {};
+let lastTtsState = { playerName:null, bidKey:null, countdownStep:0, soldKey:null };
+
+function firebaseConfigured() {
+  return firebaseConfig.apiKey && firebaseConfig.apiKey !== "PASTE_API_KEY";
+}
+async function initFirebase() {
+  if (!firebaseConfigured()) {
+    toast("Add Firebase config first");
+    return false;
+  }
+  if (!fbApp) {
+    fbApp = firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    auth = firebase.auth();
+  }
+  if (!user) {
+    try {
+      const cred = await auth.signInAnonymously();
+      user = cred.user;
+    } catch (e) {
+      console.error("Auth failed:", e);
+      toast("Auth failed: " + e.message);
+      return false;
+    }
+  }
+  return true;
+}
+
+/* ================= IMAGES ================= */
+let imgCache = {};
+try { imgCache = JSON.parse(localStorage.getItem("ipl_img_cache") || "{}"); } catch(e) { imgCache = {}; }
+function saveImgCache(){ try { localStorage.setItem("ipl_img_cache", JSON.stringify(imgCache)); } catch(e){} }
+const badPhotoUrls = new Set();
+const photoLookups = new Map();
+const BLANK_IMG = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+function knownPhoto(name) {
+  for (const u of [STAR_PHOTOS[name], imgCache[name]]) if (u && !badPhotoUrls.has(u)) return u;
+  return "";
+}
+async function searchPhotoUrls(name) {
+  const wiki = "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=500";
+  const out = [];
+  const surname = name.toLowerCase().trim().split(/\s+/).pop();
+  const add = u => { if (u && !badPhotoUrls.has(u) && !out.includes(u)) out.push(u); };
+  const getJson = async u => {
+    try {
+      const r = await fetch(u, { signal: timeoutSignal(10000) });
+      if (r.ok) return await r.json();
+    } catch(e) {}
+    return null;
+  };
+
+  // 1) Free Wikipedia REST summary.
+  const summary = await getJson(
+    "https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(name.replace(/ /g, "_"))
+  );
+  if (summary && /cricket/i.test((summary.description || "") + (summary.extract || ""))) {
+    add(summary.thumbnail?.source);
+  }
+  if (out.length) return out;
+
+  // 2) Free Wikipedia API search fallback.
+  const wikiData = await getJson(
+    wiki + "&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(name + " cricketer")
+  );
+  const wikiPages = Object.values(wikiData?.query?.pages || {}).sort((a,b) => (a.index || 0) - (b.index || 0));
+  for (const pg of wikiPages) {
+    if ((pg.title || "").toLowerCase().includes(surname)) add(pg.thumbnail?.source);
+  }
+  if (out.length) return out;
+
+  // 3) Free Wikimedia Commons file search.
+  // Commons is a public media repository; this uses no paid API or external backend.
+  const commonsUrl = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*"
+    + "&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch="
+    + encodeURIComponent('filetype:bitmap "' + name + '" cricket')
+    + "&prop=imageinfo&iiprop=url&iiurlwidth=500";
+  const commonsData = await getJson(commonsUrl);
+  const commonsPages = Object.values(commonsData?.query?.pages || {})
+    .sort((a,b) => (a.index || 0) - (b.index || 0));
+  for (const pg of commonsPages) {
+    const title = (pg.title || "").toLowerCase();
+    const info = pg.imageinfo?.[0];
+    if (!info || !title.includes(surname)) continue;
+    if (/flag|logo|stadium|scorecard|signature|coin|statue|team bus/i.test(title)) continue;
+    add(info.thumburl || info.url);
+  }
+  return out;
+}
+function loadsOk(url) {
+  return new Promise(r => {
+    const i = new Image(); i.referrerPolicy = "no-referrer";
+    i.onload = () => r(true); i.onerror = () => r(false); i.src = url;
+    setTimeout(() => r(false), 15000);
+  });
+}
+function resolvePhoto(name) {
+  if (photoLookups.has(name)) return photoLookups.get(name);
+  const job = (async () => {
+    const k = knownPhoto(name);
+    if (k) { if (await loadsOk(k)) return k; badPhotoUrls.add(k); }
+    for (const u of await searchPhotoUrls(name)) { if (await loadsOk(u)) { imgCache[name]=u; saveImgCache(); return u; } badPhotoUrls.add(u); }
+    return "";
+  })();
+  photoLookups.set(name, job);
+  job.then(u => { if (!u) setTimeout(() => photoLookups.delete(name), 30000); });
+  return job;
+}
+function applyPlayerPhoto(img, player) {
+  if (!img) return;
+  img.referrerPolicy = "no-referrer";
+  img.loading = "eager";
+  img.decoding = "sync";
+  const name = player.name, credit = $("photoCredit");
+  if (img.dataset.name !== name) {
+    img.dataset.name = name; img.src = BLANK_IMG;
+    if (credit) { credit.hidden = false; credit.textContent = "Loading photo…"; }
+  }
+  const known = knownPhoto(name);
+  if (known) {
+    img.onload = () => { if (credit) credit.textContent = "Wikipedia / Wikimedia Commons"; img.onload=img.onerror=null; };
+    img.onerror = () => {
+      img.onerror = null;
+      resolvePhoto(name).then(u => { img.src = u || fallbackAvatar(name); if (credit) credit.textContent = u ? "Wikimedia/Wikipedia" : "No photo"; });
+    };
+    img.src = known;
+  } else {
+    resolvePhoto(name).then(u => { img.src = u || fallbackAvatar(name); if (credit) credit.textContent = u ? "Wikimedia/Wikipedia" : "No photo"; });
+  }
+}
+function loadSquadImages(container) {
+  if (!container) return;
+  container.querySelectorAll("img[data-player]").forEach(img => {
+    const name = img.dataset.player;
+    if (!name) return;
+    const known = knownPhoto(name);
+    if (known) {
+      img.onerror = () => { img.onerror = null; resolvePhoto(name).then(u => { img.src = u || fallbackAvatar(name); }); };
+      img.src = known;
+    } else {
+      resolvePhoto(name).then(u => { img.src = u || fallbackAvatar(name); });
+    }
+  });
+}
+
+/* ================= VOICE — Google TTS (female voices only, single playback) ================= */
+let voicePref = { mode: "hi-IN" };
+let ttsToken = 0;
+let ttsDone = null;
+let ttsUnlocked = false;
+let nativeUtterance = null;
+
+const VOICE_CONFIG = {
+  "hi-IN": { translateLang: "hi", seVoice: "Aditi" },
+  "en-GB": { translateLang: "en-GB", seVoice: "Amy" },
+  "en-US": { translateLang: "en-US", seVoice: "Joanna" }
+};
+
+function loadVoicePref() {
+  let saved = "";
+  try { saved = localStorage.getItem("ipl_voice_pref_v3") || ""; } catch(e) {}
+  const sel = $("voiceSelect");
+  if (sel && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+  if (sel) voicePref.mode = sel.value;
+}
+function saveVoicePref() {
+  const sel = $("voiceSelect"); if (!sel) return;
+  voicePref.mode = sel.value;
+  try { localStorage.setItem("ipl_voice_pref_v3", sel.value); } catch(e) {}
+  testVoice();
+}
+function isHindiMode() { return voicePref.mode.startsWith("hi"); }
+
+function unlockAudio() {
+  if (ttsUnlocked) return;
+  ttsUnlocked = true;
+  try {
+    const a = $("ttsAudio");
+    if (!a) return;
+    a.playsInline = true;
+    const silent = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+    a.src = silent;
+    const p = a.play();
+    if (p && p.then) p.then(() => { try { a.pause(); } catch(e){} }).catch(() => { try { a.pause(); } catch(e){} });
+    else { try { a.pause(); } catch(e){} }
+  } catch(e) {}
+}
+document.addEventListener("touchstart", unlockAudio, { once:true, capture:true, passive:true });
+document.addEventListener("click", unlockAudio, { once:true, capture:true });
+
+function stopCurrentAudio() {
+  ttsToken++;
+  const a = $("ttsAudio");
+  if (a) { try { a.onended = a.onerror = null; a.pause(); a.currentTime = 0; } catch(e){} }
+  if (nativeUtterance && "speechSynthesis" in window) {
+    try { window.speechSynthesis.cancel(); } catch(e) {}
+    nativeUtterance = null;
+  }
+  if (ttsDone) { const cb = ttsDone; ttsDone = null; try { cb(); } catch(e){} }
+}
+
+function speakText(text, onDone) {
+  stopCurrentAudio();
+  if (!voiceEnabled || !text) { if (onDone) onDone(); return; }
+  ttsDone = onDone || null;
+  const token = ttsToken;
+  const cfg = VOICE_CONFIG[voicePref.mode] || VOICE_CONFIG["hi-IN"];
+  const audio = $("ttsAudio");
+  if (!audio) { if (onDone) onDone(); return; }
+  audio.playsInline = true;
+  audio.volume = 1.0;
+  audio.preservesPitch = true;
+
+  const sources = [
+    `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(cfg.translateLang)}&q=${encodeURIComponent(text)}`,
+    `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(cfg.seVoice)}&text=${encodeURIComponent(text)}`
+  ];
+  let srcIdx = 0;
+  let fired = false;
+  const finish = () => {
+    if (fired) return;
+    fired = true;
+    if (token !== ttsToken) return;
+    audio.onended = audio.onerror = null;
+    const cb = ttsDone; ttsDone = null;
+    if (cb) cb();
+  };
+
+  const tryNext = () => {
+    if (token !== ttsToken) return;
+    if (srcIdx >= sources.length) {
+      if ("speechSynthesis" in window && window.SpeechSynthesisUtterance) {
+        try {
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = voicePref.mode;
+          utterance.rate = 0.95;
+          nativeUtterance = utterance;
+          utterance.onend = finish;
+          utterance.onerror = finish;
+          window.speechSynthesis.speak(utterance);
+          return;
+        } catch(e) {}
+      }
+      finish();
+      return;
+    }
+    let moved = false;
+    const fail = () => { if (moved) return; moved = true; srcIdx++; tryNext(); };
+    const ok = () => { if (moved) return; moved = true; finish(); };
+    audio.onended = ok;
+    audio.onerror = fail;
+    audio.src = sources[srcIdx];
+    audio.play().catch(fail);
+    setTimeout(() => { if (!moved) fail(); }, 8000);
+  };
+  tryNext();
+}
+
+function announce(msgEn, msgHi, onDone) {
+  speakText(isHindiMode() ? (msgHi || msgEn) : msgEn, onDone);
+}
+function testVoice() {
+  unlockAudio();
+  announce("Welcome to IPL Auction Arena!", "आईपीएल ऑक्शन एरिना में आपका स्वागत है!");
+}
+function toggleVoice() {
+  voiceEnabled = !voiceEnabled;
+  $("voiceToggle").textContent = "Voice: " + (voiceEnabled ? "ON" : "OFF");
+  if (!voiceEnabled) stopCurrentAudio(); else testVoice();
+}
+
+let nameAnnounceToken = 0;
+function announceName(name, cb) {
+  const token = ++nameAnnounceToken;
+  let fired = false;
+  const done = () => { if (fired || token !== nameAnnounceToken) return; fired = true; if (cb) cb(); };
+  const safety = setTimeout(done, 15000);
+  speakText(name, () => { clearTimeout(safety); done(); });
+}
+
+function speakCountdownStep(step) {
+  const enWords = ["", "Going once!", "Going twice!", "Going thrice!"];
+  const hiWords = ["", "एक बार!", "दो बार!", "तीन बार!"];
+  const en = enWords[step], hi = hiWords[step];
+  speakText(isHindiMode() ? hi : en);
+}
+
+/* ================= TIMERS (solo) ================= */
+function clearBidTimers() {
+  clearInterval(idleTimer); clearInterval(countdownTimer);
+  idleTimer = null; countdownTimer = null; inCountdown = false;
+}
+function clearAllTimers() { clearBidTimers(); clearTimeout(aiBidTimer); aiBidTimer = null; }
+
+/* ================= COOLDOWN HELPERS ================= */
+function overseasCount(squad){ return (squad||[]).filter(p => p.country !== "India").length; }
+function inGlobalCooldown(room) {
+  const r = room || roomData;
+  if (!r) return false;
+  return !!(r.minNextBidAt && Date.now() < r.minNextBidAt);
+}
+function inCooldown(member, room){
+  if (!member) return false;
+  const cooldowns = (room && room.bidCooldowns) || {};
+  const uid = Object.keys((room && room.members) || {}).find(k => (room.members[k]) === member);
+  const key = uid || member._uid;
+  const last = cooldowns[key] || member.lastBidTime || 0;
+  return last && (Date.now() - last) < BID_COOLDOWN_MS;
+}
+
+/* ================= SOLO GAME ================= */
+function startSinglePlayer() {
+  unlockAudio();
+  soloMode = true;
+  soloAutoBid = false;
+  myUid = "LOCAL_PLAYER";
+  myTeam = $("soloTeamSelect").value || "MI";
+  const purse = Number($("purseInput").value) || 120;
+  const poolMode = $("poolMode").value || "active";
+  const pool = poolMode === "legends" ? LEGENDS_POOL.slice() : MASTER_POOL.slice();
+  const { players, structuredLotsTotal } = buildAuctionSequence(pool);
+  const members = {};
+  FRANCHISES.forEach(team => {
+    const isMe = team === myTeam;
+    const uid = isMe ? myUid : "AI_" + team;
+    members[uid] = { uid, name: TEAM_NAMES[team], team, purse, squad: [], lastBidTime: 0, isAI: !isMe };
+  });
+  roomData = { players, structuredLotsTotal, lotIndex: 0, status: "bidding", currentBid: 0, highestBidder: null, bids: [], members, soloMode: true, minNextBidAt: 0 };
+  $("setup").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  $("cornerTeamsBtn").classList.remove("hidden");
+  $("soloAutoBtn").classList.remove("hidden");
+  $("hostSkipWrap").style.display = "flex";
+  showCurrentPlayer();
+}
+
+function showCurrentPlayer() {
+  clearAllTimers();
+  biddingOpen = false;
+  const p = roomData.players[roomData.lotIndex];
+  if (!p) { showResults(); return; }
+  currentPlayer = p;
+  roomData.currentBid = p.base;
+  roomData.highestBidder = null;
+  roomData.bids = [];
+  roomData.minNextBidAt = 0;
+  renderPlayerCard(p);
+  updateBidUI();
+  renderTeamDash();
+  addLog(`Lot ${p._lotNumber}.${p._posInLot} — ${p.name} (${p.tier})`, "info");
+  announceName(p.name, () => startBiddingPhase());
+}
+
+function startBiddingPhase() {
+  biddingOpen = true;
+  updateBidUI();
+  startIdleTimer();
+  scheduleNextAI();
+}
+function startIdleTimer() {
+  clearBidTimers();
+  biddingOpen = true;
+  const globalCdRemaining = roomData.minNextBidAt ? Math.max(0, roomData.minNextBidAt - Date.now()) : 0;
+  idleSecondsLeft = IDLE_WAIT_SEC + (globalCdRemaining / 1000);
+  updateBidUI();
+  idleTimer = setInterval(() => {
+    idleSecondsLeft -= 0.5;
+    if (idleSecondsLeft <= 0) { clearInterval(idleTimer); idleTimer = null; startCountdown(); }
+  }, 500);
+}
+function startCountdown() {
+  clearBidTimers();
+  inCountdown = true;
+  biddingOpen = false;
+  bidSecondsLeft = COUNTDOWN_SEC;
+  const spoken = new Set();
+  spoken.add(1);
+  speakCountdownStep(1);
+  countdownTimer = setInterval(() => {
+    bidSecondsLeft -= 0.5;
+    const elapsed = COUNTDOWN_SEC - bidSecondsLeft;
+    if (elapsed >= 1 && elapsed < 1.5 && !spoken.has(2)) { spoken.add(2); speakCountdownStep(2); }
+    else if (elapsed >= 2 && elapsed < 2.5 && !spoken.has(3)) { spoken.add(3); speakCountdownStep(3); }
+    if (bidSecondsLeft <= 0) {
+      clearInterval(countdownTimer); countdownTimer = null;
+      inCountdown = false; biddingOpen = false;
+      finishBidding();
+    }
+  }, 500);
+}
+function placeBid(uid) {
+  if (!biddingOpen) return;
+  if (roomData.highestBidder === uid) return;
+  const member = roomData.members[uid];
+  if (!member) return;
+  if (inCooldown(member, roomData)) return;
+  if (inGlobalCooldown(roomData)) return;
+  const p = currentPlayer;
+  const nextBid = roomData.highestBidder === null ? p.base : roomData.currentBid + BID_STEP;
+  if (member.purse < nextBid) return;
+  if (member.squad.length >= MAX_SQUAD) return;
+  if (p.country !== "India" && overseasCount(member.squad) >= MAX_OVERSEAS) return;
+  if (roomData.bids.length >= MAX_BIDS_PER_PLAYER) return;
+  roomData.currentBid = nextBid;
+  roomData.highestBidder = uid;
+  roomData.bids.push({ uid, amount: nextBid, ts: Date.now() });
+  member.lastBidTime = Date.now();
+  roomData.minNextBidAt = Date.now() + GLOBAL_BID_COOLDOWN_MS;
+  const amountEn = moneySpeech(nextBid, false);
+  const amountHi = moneySpeech(nextBid, true);
+  const shortEn = member.team;
+  const shortHi = TEAM_SHORT_HI[member.team] || member.team;
+  announce(`${shortEn} ${amountEn}`, `${shortHi} ${amountHi}`);
+  startIdleTimer();
+  scheduleNextAI();
+  updateBidUI();
+  renderTeamDash();
+  animateBidStrip(member, nextBid);
+}
+function quickBid() {
+  if (soloMode) {
+    if (!biddingOpen) return;
+    const me = roomData.members[myUid];
+    if (inGlobalCooldown(roomData)) { toast("Wait — bid cooldown"); return; }
+    if (inCooldown(me, roomData)) { toast("Cooldown active — wait 2s"); return; }
+    if (roomData.highestBidder === myUid) { toast("You're already highest!"); return; }
+    placeBid(myUid);
+  } else {
+    clientRequestBid();
+  }
+}
+function toggleSoloAuto() {
+  soloAutoBid = !soloAutoBid;
+  const btn = $("soloAutoBtn");
+  btn.textContent = "Auto: " + (soloAutoBid ? "ON" : "OFF");
+  btn.classList.toggle("gold", soloAutoBid);
+  if (soloAutoBid) scheduleNextAI();
+}
+function animateBidStrip(member, amount) {
+  const strip = $("bidTeamStrip");
+  strip.classList.remove("bid-pulse"); void strip.offsetWidth; strip.classList.add("bid-pulse");
+  $("hammerIcon").classList.remove("hit"); void $("hammerIcon").offsetWidth; $("hammerIcon").classList.add("hit");
+  $("bidTeamStripText").textContent = `${member.name}`;
+  $("bidTeamStripAmt").textContent = money(amount);
+}
+
+/* ================= AI (solo) ================= */
+function isAutoBidder(uid) {
+  if (uid === myUid) return soloAutoBid;
+  return roomData.members[uid] && roomData.members[uid].isAI;
+}
+function aiWantsToBid(member) {
+  const p = currentPlayer;
+  if (!p || !biddingOpen) return false;
+  if (inCooldown(member, roomData)) return false;
+  if (inGlobalCooldown(roomData)) return false;
+  if (roomData.bids.length >= MAX_BIDS_PER_PLAYER) return false;
+  if (member.squad.length >= MAX_SQUAD) return false;
+  if (p.country !== "India" && overseasCount(member.squad) >= MAX_OVERSEAS) return false;
+  const strategy = AI_STRATEGIES[member.team] || DEFAULT_STRATEGY;
+  const tierMult = { Elite:5, Diamond:3.5, Gold:2.5, Silver:1.8 }[p.tier] || 2;
+  let maxVal = p.base * tierMult * (strategy.roleWeights[p.role] || 1);
+  if (p.rating >= 85) maxVal *= strategy.starBias;
+  maxVal *= 0.75 + (hashCode(member.team + p.name) % 50) / 100;
+  const reserve = member.purse * strategy.budgetFloor;
+  maxVal = Math.min(maxVal, member.purse - reserve);
+  const nextBid = roomData.highestBidder === null ? p.base : roomData.currentBid + BID_STEP;
+  if (nextBid > maxVal || nextBid > member.purse) return false;
+  return Math.random() < strategy.aggression * 0.85;
+}
+function scheduleNextAI() {
+  clearTimeout(aiBidTimer);
+  if (!biddingOpen) return;
+  aiBidTimer = setTimeout(() => {
+    if (!biddingOpen) return;
+    if (inGlobalCooldown(roomData)) { scheduleNextAI(); return; }
+    const candidates = Object.keys(roomData.members).filter(uid => {
+      const m = roomData.members[uid];
+      if (!isAutoBidder(uid)) return false;
+      if (roomData.highestBidder === uid) return false;
+      return aiWantsToBid(m);
+    });
+    if (candidates.length > 0) {
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      placeBid(pick);
+    } else scheduleNextAI();
+  }, 900 + Math.random() * 1100);
+}
+
+/* ================= SOLO FINISH ================= */
+function finishBidding() {
+  clearAllTimers();
+  biddingOpen = false;
+  const p = currentPlayer;
+  const winner = roomData.highestBidder;
+  let bannerText, soldMsgEn, soldMsgHi, isUnsold = false;
+  if (winner) {
+    const member = roomData.members[winner];
+    const price = roomData.currentBid;
+    member.purse = Math.round((member.purse - price) * 100) / 100;
+    member.squad.push({ ...p, soldPrice: price });
+    bannerText = `🔨 SOLD!\n${p.name}\n${member.name} — ${money(price)}`;
+    const amountEn = moneySpeech(price, false), amountHi = moneySpeech(price, true);
+    const teamHi = TEAM_NAMES_HI[member.team] || member.name;
+    soldMsgEn = `SOLD! ${p.name} to ${member.name} for ${amountEn}`;
+    soldMsgHi = `बिक गया! ${p.name}, ${teamHi} को ${amountHi} में`;
+    addLog(`SOLD: ${p.name} → ${member.name} for ${money(price)}`, "sold");
+  } else {
+    bannerText = `❌ UNSOLD\n${p.name}`;
+    isUnsold = true;
+    soldMsgEn = `UNSOLD! ${p.name} unsold`;
+    soldMsgHi = `अनसोल्ड! ${p.name} अनसोल्ड`;
+    addLog(`UNSOLD: ${p.name}`, "unsold");
+    if (!p._isGeneralSale) {
+      roomData.players.push({ ...p, _lotPhase:"general", _isGeneralSale:true, _reentry:true });
+      addLog(`${p.name} will re-enter in general sale`, "info");
+    }
+  }
+  showSoldBanner(bannerText, isUnsold);
+  updateBidUI();
+  renderTeamDash();
+  const minDelayEnd = Date.now() + 2800;
+  const advance = () => {
+    roomData.lotIndex++;
+    if (roomData.lotIndex >= roomData.players.length) showResults();
+    else showCurrentPlayer();
+  };
+  const msg = isHindiMode() ? soldMsgHi : soldMsgEn;
+  speakText(msg, () => {
+    const remaining = Math.max(0, minDelayEnd - Date.now());
+    setTimeout(advance, remaining);
+  });
+}
+function skipCurrentPlayer() {
+  if (!soloMode) return;
+  clearAllTimers();
+  biddingOpen = false;
+  nameAnnounceToken++;
+  stopCurrentAudio();
+  const p = currentPlayer;
+  addLog(`SKIPPED: ${p.name}`, "info");
+  roomData.lotIndex++;
+  if (roomData.lotIndex >= roomData.players.length) showResults();
+  else showCurrentPlayer();
+}
+
+/* ================= MULTIPLAYER ================= */
+async function createRoom() {
+  unlockAudio();
+  if (!await initFirebase()) return;
+  const code = generateRoomCode();
+  const purse = Number($("multiPurseInput").value) || 120;
+  const poolMode = $("multiPoolMode").value || "active";
+  const pool = poolMode === "legends" ? LEGENDS_POOL.slice() : MASTER_POOL.slice();
+  const { players } = buildAuctionSequence(pool);
+  const members = {};
+  FRANCHISES.forEach(team => {
+    const uid = "AI_" + team;
+    members[uid] = { name: TEAM_NAMES[team], team, purse, squad: [], isAI: true, lastBidTime: 0, bidRequest: null };
+  });
+  const roomDoc = {
+    hostUid: user.uid,
+    status: "lobby",
+    purse,
+    poolMode,
+    players,
+    lotIndex: 0,
+    phase: "between",
+    currentBid: 0,
+    highestBidder: null,
+    countdownStep: 0,
+    bidDeadline: null,
+    soldInfo: null,
+    members,
+    bidCooldowns: {},
+    minNextBidAt: 0,
+    createdAt: Date.now()
+  };
+  try {
+    await db.collection("rooms").doc(code).set(roomDoc);
+  } catch (e) {
+    toast("Could not create room: " + e.message);
+    return;
+  }
+  roomCode = code;
+  isHost = true;
+  soloMode = false;
+  myUid = user.uid;
+  subscribeToRoom(code);
+  showLobby();
+}
+async function joinRoom() {
+  unlockAudio();
+  if (!await initFirebase()) return;
+  const code = ($("roomCodeInput").value || "").toUpperCase().trim();
+  if (!code || code.length < 4) { toast("Enter a valid room code"); return; }
+  let snap;
+  try { snap = await db.collection("rooms").doc(code).get(); }
+  catch (e) { toast("Could not fetch room"); return; }
+  if (!snap.exists) { toast("Room not found"); return; }
+  const data = snap.data();
+  if (data.status !== "lobby") { toast("Auction already started"); return; }
+  roomCode = code;
+  isHost = false;
+  soloMode = false;
+  myUid = user.uid;
+  subscribeToRoom(code);
+  showLobby();
+}
+function subscribeToRoom(code) {
+  if (roomUnsub) roomUnsub();
+  roomRef = db.collection("rooms").doc(code);
+  roomUnsub = roomRef.onSnapshot(snap => {
+    if (!snap.exists) { toast("Room closed"); leaveRoom(); return; }
+    const data = snap.data();
+    roomData = data;
+    if (data.status === "lobby") {
+      updateLobbyUI(data);
+    } else if (data.status === "auction" || data.status === "finished") {
+      if ($("lobby").classList.contains("hidden") === false) {
+        $("lobby").classList.add("hidden");
+        $("game").classList.remove("hidden");
+        $("cornerTeamsBtn").classList.remove("hidden");
+        if (isHost) $("hostSkipWrap").style.display = "flex";
+      }
+      renderMultiGame(data);
+      triggerMultiTTS(data);
+      if (isHost) hostProcessBidRequests(data);
+    }
+  });
+}
+function leaveRoom() {
+  if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+  if (roomRef && user && currentRoomHasMe()) {
+    try { roomRef.update({ [`members.${user.uid}`]: firebase.firestore.FieldValue.delete() }); } catch(e) {}
+  }
+  roomRef = null; roomCode = null; roomData = null; isHost = false;
+  $("lobby").classList.add("hidden");
+  $("game").classList.add("hidden");
+  $("resultsPanel").classList.add("hidden");
+  $("cornerTeamsBtn").classList.add("hidden");
+  $("setup").classList.remove("hidden");
+}
+function currentRoomHasMe() {
+  return roomData && roomData.members && user && roomData.members[user.uid];
+}
+function showLobby() {
+  $("setup").classList.add("hidden");
+  $("game").classList.add("hidden");
+  $("lobby").classList.remove("hidden");
+  $("lobbyRoomCode").textContent = roomCode;
+  if (isHost) $("startAuctionBtn").classList.remove("hidden");
+  else $("startAuctionBtn").classList.add("hidden");
+}
+function updateLobbyUI(room) {
+  $("lobbyRoomCode").textContent = roomCode;
+  const myTeam = room.members[user.uid]?.team;
+  const html = FRANCHISES.map(team => {
+    const member = Object.values(room.members).find(m => m.team === team);
+    const isHostTeam = member && room.hostUid && Object.entries(room.members).find(([uid,m]) => m === member && uid === room.hostUid);
+    const takenByHuman = member && !member.isAI;
+    const isMyTeam = team === myTeam;
+    let status = "";
+    if (member && member.isAI) status = "Available";
+    else if (isHostTeam) status = "HOST";
+    else if (isMyTeam) status = "YOU";
+    else status = "Taken";
+    const cls = ["team", (takenByHuman && !isMyTeam) ? "taken" : "", isMyTeam ? "selected" : ""].filter(Boolean).join(" ");
+    return `<button class="${cls}" ${takenByHuman && !isMyTeam ? "disabled" : ""} onclick="lobbyPickTeam('${team}')">
+      <b>${team}</b><small>${status}</small></button>`;
+  }).join("");
+  $("lobbyTeams").innerHTML = html;
+
+  const humanMembers = Object.entries(room.members).filter(([uid,m]) => !m.isAI);
+  const memberHtml = humanMembers.map(([uid,m]) => {
+    const isHostFlag = uid === room.hostUid;
+    return `<div>• <b>${m.team}</b> — ${m.name}${isHostFlag ? " (Host)" : ""}${uid === user.uid ? " <span style='color:#38d996'>(You)</span>" : ""}</div>`;
+  }).join("");
+  $("lobbyMembers").innerHTML = memberHtml || "<div>No players yet</div>";
+  $("startAuctionBtn").style.display = (isHost && humanMembers.length >= 1) ? "" : "none";
+}
+async function lobbyPickTeam(team) {
+  if (!roomData || !user) return;
+  if (roomData.status !== "lobby") return;
+  let aiUid = null;
+  for (const [uid, m] of Object.entries(roomData.members)) {
+    if (m.team === team && m.isAI) { aiUid = uid; break; }
+  }
+  if (!aiUid) { toast("Team not available"); return; }
+  const myCurrentTeam = roomData.members[user.uid]?.team;
+  const updates = {};
+  if (myCurrentTeam) {
+    updates[`members.${user.uid}`] = firebase.firestore.FieldValue.delete();
+    updates[`members.AI_${myCurrentTeam}`] = {
+      name: TEAM_NAMES[myCurrentTeam], team: myCurrentTeam, purse: roomData.purse,
+      squad: [], isAI: true, lastBidTime: 0, bidRequest: null
+    };
+  }
+  updates[`members.${aiUid}`] = firebase.firestore.FieldValue.delete();
+  updates[`members.${user.uid}`] = {
+    name: TEAM_NAMES[team], team, purse: roomData.purse,
+    squad: [], isAI: false, lastBidTime: 0, bidRequest: null
+  };
+  try { await roomRef.update(updates); } catch(e) { toast("Pick failed: " + e.message); }
+}
+async function startAuction() {
+  if (!isHost) return;
+  if (!roomData || roomData.status !== "lobby") return;
+  const humanCount = Object.values(roomData.members).filter(m => !m.isAI).length;
+  if (humanCount < 1) { toast("Need at least one player"); return; }
+  try { await roomRef.update({ status: "auction" }); } catch(e) { toast("Start failed"); return; }
+  hostStartLot();
+}
+
+/* ================= HOST GAME LOOP ================= */
+function hostClearTimers() {
+  Object.values(hostTimers).forEach(t => { clearTimeout(t); clearInterval(t); });
+  hostTimers = {};
+}
+function hostStartLot() {
+  hostClearTimers();
+  if (!roomData || !roomData.players) return;
+  const p = roomData.players[roomData.lotIndex];
+  if (!p) { hostFinishAuction(); return; }
+  currentPlayer = p;
+  const updates = {
+    phase: "announcing",
+    currentBid: p.base,
+    highestBidder: null,
+    countdownStep: 0,
+    soldInfo: null,
+    bidDeadline: null,
+    minNextBidAt: 0
+  };
+  Object.keys(roomData.members).forEach(uid => {
+    updates[`members.${uid}.bidRequest`] = null;
+  });
+  roomRef.update(updates).catch(()=>{});
+  hostTimers.announce = setTimeout(() => hostStartBidding(), 3500);
+}
+function hostStartBidding() {
+  if (!roomData || roomData.status !== "auction") return;
+  roomRef.update({ phase: "bidding", bidDeadline: Date.now() + IDLE_WAIT_SEC * 1000 }).catch(()=>{});
+  hostTimers.bidCheck = setInterval(() => {
+    const room = roomData;
+    if (!room || room.phase !== "bidding") return;
+    if (room.bidDeadline && Date.now() >= room.bidDeadline) {
+      clearInterval(hostTimers.bidCheck);
+      hostTimers.bidCheck = null;
+      hostStartCountdown();
+    }
+  }, 250);
+  hostScheduleAIBid();
+}
+function hostStartCountdown() {
+  roomRef.update({ phase: "countdown", countdownStep: 1, bidDeadline: null }).catch(()=>{});
+  hostTimers.cd2 = setTimeout(() => roomRef.update({ countdownStep: 2 }).catch(()=>{}), 1000);
+  hostTimers.cd3 = setTimeout(() => roomRef.update({ countdownStep: 3 }).catch(()=>{}), 2000);
+  hostTimers.cdEnd = setTimeout(() => hostFinishCountdown(), 3000);
+}
+function hostFinishCountdown() {
+  const room = roomData;
+  if (!room) return;
+  const p = currentPlayer || room.players?.[room.lotIndex];
+  if (!p) return;
+  const winnerUid = room.highestBidder;
+  const price = room.currentBid;
+  if (winnerUid) {
+    const member = room.members[winnerUid];
+    const newSquad = [...(member.squad || []), { ...p, soldPrice: price }];
+    const updates = {
+      phase: "sold",
+      soldInfo: { playerName: p.name, teamUid: winnerUid, teamName: member.name, price }
+    };
+    updates[`members.${winnerUid}.purse`] = Math.round((member.purse - price) * 100) / 100;
+    updates[`members.${winnerUid}.squad`] = newSquad;
+    roomRef.update(updates).catch(()=>{});
+  } else {
+    roomRef.update({ phase: "unsold", soldInfo: { playerName: p.name, isUnsold: true } }).catch(()=>{});
+  }
+  hostTimers.advance = setTimeout(() => hostAdvanceLot(), 4500);
+}
+function hostAdvanceLot() {
+  const room = roomData;
+  if (!room) return;
+  const newIndex = room.lotIndex + 1;
+  if (newIndex >= room.players.length) { hostFinishAuction(); return; }
+  roomRef.update({ lotIndex: newIndex, phase: "between" }).catch(()=>{});
+  setTimeout(() => hostStartLot(), 300);
+}
+function hostFinishAuction() {
+  hostClearTimers();
+  if (!roomRef) return;
+  roomRef.update({ status: "finished", phase: "finished" }).catch(()=>{});
+}
+function hostScheduleAIBid() {
+  if (hostTimers.ai) clearTimeout(hostTimers.ai);
+  if (!roomData || roomData.phase !== "bidding") return;
+  hostTimers.ai = setTimeout(() => {
+    if (!roomData || roomData.phase !== "bidding") return;
+    const room = roomData;
+    if (room.minNextBidAt && Date.now() < room.minNextBidAt) { hostScheduleAIBid(); return; }
+    const p = room.players[room.lotIndex];
+    if (!p) return;
+    const candidates = Object.keys(room.members).filter(uid => {
+      const m = room.members[uid];
+      if (!m.isAI) return false;
+      if (room.highestBidder === uid) return false;
+      if (inCooldown(m, room)) return false;
+      if (m.squad.length >= MAX_SQUAD) return false;
+      if (p.country !== "India" && overseasCount(m.squad) >= MAX_OVERSEAS) return false;
+      const strategy = AI_STRATEGIES[m.team] || DEFAULT_STRATEGY;
+      const tierMult = { Elite:5, Diamond:3.5, Gold:2.5, Silver:1.8 }[p.tier] || 2;
+      let maxVal = p.base * tierMult * (strategy.roleWeights[p.role] || 1);
+      if (p.rating >= 85) maxVal *= strategy.starBias;
+      maxVal *= 0.75 + (hashCode(m.team + p.name) % 50) / 100;
+      maxVal = Math.min(maxVal, m.purse * (1 - strategy.budgetFloor));
+      const nextBid = room.highestBidder === null ? p.base : room.currentBid + BID_STEP;
+      if (nextBid > maxVal || nextBid > m.purse) return false;
+      return Math.random() < strategy.aggression * 0.85;
+    });
+    if (candidates.length > 0) {
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      const nextBid = room.highestBidder === null ? p.base : room.currentBid + BID_STEP;
+      hostApplyBid(pick, nextBid);
+    } else hostScheduleAIBid();
+  }, 900 + Math.random() * 1100);
+}
+function hostApplyBid(uid, amount) {
+  const room = roomData;
+  if (!room) return;
+  if (room.minNextBidAt && Date.now() < room.minNextBidAt) return;
+  const updates = {
+    currentBid: amount,
+    highestBidder: uid,
+    bidDeadline: Date.now() + GLOBAL_BID_COOLDOWN_MS + IDLE_WAIT_SEC * 1000,
+    minNextBidAt: Date.now() + GLOBAL_BID_COOLDOWN_MS,
+    [`bidCooldowns.${uid}`]: Date.now()
+  };
+  roomRef.update(updates).catch(()=>{});
+  hostScheduleAIBid();
+}
+function hostProcessBidRequests(room) {
+  if (room.phase !== "bidding") return;
+  const p = room.players?.[room.lotIndex];
+  if (!p) return;
+  Object.entries(room.members).forEach(([uid, member]) => {
+    if (!member.bidRequest) return;
+    const { amount } = member.bidRequest;
+    roomRef.update({ [`members.${uid}.bidRequest`]: null }).catch(()=>{});
+    const expected = room.highestBidder === null ? p.base : room.currentBid + BID_STEP;
+    if (amount !== expected) return;
+    if (member.purse < amount) return;
+    if (member.squad.length >= MAX_SQUAD) return;
+    if (p.country !== "India" && overseasCount(member.squad) >= MAX_OVERSEAS) return;
+    if (inCooldown(member, room)) return;
+    if (inGlobalCooldown(room)) return;
+    hostApplyBid(uid, amount);
+  });
+}
+
+/* ================= CLIENT BID ================= */
+async function clientRequestBid() {
+  if (!roomData || !user || !roomRef) return;
+  if (roomData.phase !== "bidding") { toast("Bidding not open"); return; }
+  if (inGlobalCooldown(roomData)) { toast("Wait — bid cooldown"); return; }
+  const me = roomData.members[user.uid];
+  if (!me) { toast("Not in game"); return; }
+  if (roomData.highestBidder === user.uid) { toast("You're highest!"); return; }
+  if (inCooldown(me, roomData)) { toast("Cooldown active"); return; }
+  const p = roomData.players?.[roomData.lotIndex];
+  if (!p) return;
+  const expected = roomData.highestBidder === null ? p.base : roomData.currentBid + BID_STEP;
+  try {
+    await roomRef.update({ [`members.${user.uid}.bidRequest`]: { amount: expected, ts: Date.now() } });
+  } catch (e) { toast("Bid failed"); }
+}
+
+/* ================= MULTIPLAYER TTS ================= */
+function triggerMultiTTS(room) {
+  if (!room) return;
+  const p = room.players?.[room.lotIndex];
+  if (room.phase === "announcing" && p && p.name !== lastTtsState.playerName) {
+    lastTtsState.playerName = p.name;
+    lastTtsState.bidKey = null;
+    lastTtsState.soldKey = null;
+    lastTtsState.countdownStep = 0;
+    announceName(p.name);
+  }
+  if (room.phase === "bidding" && room.highestBidder && room.currentBid > 0) {
+    const key = `${room.currentBid}-${room.highestBidder}`;
+    if (key !== lastTtsState.bidKey) {
+      lastTtsState.bidKey = key;
+      const member = room.members[room.highestBidder];
+      if (member) {
+        const amountEn = moneySpeech(room.currentBid, false);
+        const amountHi = moneySpeech(room.currentBid, true);
+        const shortHi = TEAM_SHORT_HI[member.team] || member.team;
+        announce(`${member.team} ${amountEn}`, `${shortHi} ${amountHi}`);
+      }
+    }
+  }
+  if (room.phase === "countdown" && room.countdownStep > lastTtsState.countdownStep) {
+    for (let s = lastTtsState.countdownStep + 1; s <= room.countdownStep; s++) speakCountdownStep(s);
+    lastTtsState.countdownStep = room.countdownStep;
+  }
+  if (room.phase === "sold" && room.soldInfo) {
+    const key = `sold-${room.lotIndex}-${room.soldInfo.teamUid}-${room.soldInfo.price}`;
+    if (key !== lastTtsState.soldKey) {
+      lastTtsState.soldKey = key;
+      const s = room.soldInfo;
+      const member = room.members[s.teamUid];
+      if (member) {
+        const amountEn = moneySpeech(s.price, false);
+        const amountHi = moneySpeech(s.price, true);
+        const teamHi = TEAM_NAMES_HI[member.team] || member.name;
+        announce(`SOLD! ${s.playerName} to ${member.name} for ${amountEn}`,
+                 `बिक गया! ${s.playerName}, ${teamHi} को ${amountHi} में`);
+      }
+    }
+  }
+  if (room.phase === "unsold" && room.soldInfo) {
+    const key = `unsold-${room.lotIndex}-${room.soldInfo.playerName}`;
+    if (key !== lastTtsState.soldKey) {
+      lastTtsState.soldKey = key;
+      announce(`UNSOLD! ${room.soldInfo.playerName}`, `अनसोल्ड! ${room.soldInfo.playerName}`);
+    }
+  }
+}
+
+/* ================= RENDERING ================= */
+function renderMultiGame(room) {
+  if (!room) return;
+  if (room.status === "finished") {
+    $("bidTeamStrip").style.display = "none";
+    $("auctionLayout").style.display = "none";
+    $("resultsPanel").classList.remove("hidden");
+    renderResults(room);
+    return;
+  }
+  $("bidTeamStrip").style.display = "";
+  $("auctionLayout").style.display = "";
+  $("resultsPanel").classList.add("hidden");
+  const p = room.players?.[room.lotIndex];
+  if (p) {
+    currentPlayer = p;
+    renderPlayerCard(p);
+  }
+  updateBidUI(room);
+  renderTeamDash(room);
+  if (room.phase === "sold" && room.soldInfo) {
+    const s = room.soldInfo;
+    const member = room.members[s.teamUid];
+    if (member) showSoldBanner(`🔨 SOLD!\n${s.playerName}\n${member.name} — ${money(s.price)}`, false);
+  } else if (room.phase === "unsold" && room.soldInfo) {
+    showSoldBanner(`❌ UNSOLD\n${room.soldInfo.playerName}`, true);
+  } else if (room.phase === "announcing" || room.phase === "bidding" || room.phase === "countdown") {
+    $("soldBanner").classList.remove("show");
+  }
+}
+
+function renderPlayerCard(p) {
+  $("playerName").textContent = p.name;
+  $("playerInfo").textContent = `${p.country} · ${p.role}`;
+  $("playerRating").textContent = `Rating: ${p.rating}`;
+  $("basePrice").textContent = money(p.base);
+  $("playerSpecialty").textContent = `Bat: ${p.batStyle} · Bowl: ${p.bowlStyle}`;
+  const tierBadge = $("playerTier");
+  tierBadge.textContent = p.tier.toUpperCase();
+  tierBadge.className = "pill";
+  if (p.tier === "Elite") tierBadge.classList.add("elite-pill");
+  else if (p.tier === "Diamond") tierBadge.classList.add("diamond-pill");
+  else if (p.tier === "Gold") tierBadge.classList.add("gold-pill");
+  else tierBadge.classList.add("silver-pill");
+  $("playerLegendBadge").classList.toggle("hidden", !p.isLegend);
+  $("lotNumber").textContent = `${p._lotNumber}`;
+  $("positionNumber").textContent = `${p._posInLot}/${LOT_SIZE}`;
+  $("lotPhase").textContent = p._lotPhase === "general" ? "General Sale" : "Structured";
+  const src = sourceFor(p.country);
+  $("playerSource").innerHTML = `Source: <a href="${src.url}" target="_blank" rel="noopener" style="color:#8cc9ff">${src.board}</a>`;
+  applyPlayerPhoto($("playerPhoto"), p);
+}
+
+function updateBidUI(room) {
+  const r = room || roomData;
+  if (!r) return;
+  $("currentBid").textContent = money(r.currentBid);
+  const hb = r.highestBidder ? r.members[r.highestBidder] : null;
+  $("highestBidder").textContent = hb ? hb.name : "No bids";
+  $("bidTeamStripText").textContent = hb ? `${hb.name} leads` : (currentPlayer ? "Waiting..." : "Waiting...");
+  $("bidTeamStripAmt").textContent = hb ? money(r.currentBid) : "—";
+  let statusText = "Waiting";
+  if (r.phase === "bidding" || biddingOpen) statusText = "Bidding";
+  else if (r.phase === "countdown" || inCountdown) statusText = "Countdown";
+  else if (r.phase === "announcing") statusText = "Announcing";
+  else if (r.phase === "sold") statusText = "Sold";
+  else if (r.phase === "unsold") statusText = "Unsold";
+  $("auctionStatus").textContent = statusText;
+  if (!currentPlayer) return;
+  const me = r.members[myUid] || (user && r.members[user.uid]);
+  const isHighest = r.highestBidder === myUid || (user && r.highestBidder === user.uid);
+  const nextBid = r.highestBidder === null ? currentPlayer.base : r.currentBid + BID_STEP;
+  const canAfford = me && me.purse >= nextBid;
+  const squadOk = me && (me.squad?.length || 0) < MAX_SQUAD;
+  const overseasOk = me && (currentPlayer.country === "India" || overseasCount(me.squad) < MAX_OVERSEAS);
+  const cd = inCooldown(me, r);
+  const globalCd = inGlobalCooldown(r);
+  const btn = $("directBidBtn");
+  const biddingActive = soloMode ? biddingOpen : (r.phase === "bidding");
+  btn.disabled = !biddingActive || isHighest || !canAfford || !squadOk || !overseasOk || cd || globalCd;
+  if (globalCd) {
+    const remaining = Math.max(0, (r.minNextBidAt || 0) - Date.now());
+    const rem = Math.ceil(remaining / 1000);
+    btn.textContent = `WAIT ${rem}s`;
+    clearTimeout(window._cdRefresh);
+    window._cdRefresh = setTimeout(() => updateBidUI(r), 250);
+  } else if (cd) {
+    const cooldowns = r.bidCooldowns || {};
+    const last = cooldowns[myUid] || cooldowns[user?.uid] || 0;
+    const rem = Math.ceil((BID_COOLDOWN_MS - (Date.now() - last)) / 1000);
+    btn.textContent = `COOLDOWN ${rem}s`;
+    clearTimeout(window._cdRefresh);
+    window._cdRefresh = setTimeout(() => updateBidUI(r), 250);
+  } else if (biddingActive) {
+    btn.textContent = "BID";
+  } else {
+    btn.textContent = "WAIT";
+  }
+}
+
+function renderTeamDash(room) {
+  const r = room || roomData;
+  if (!r || !r.members) return;
+  const el = $("teamDash"); if (!el) return;
+  const myTeamNow = r.members[myUid]?.team || (user && r.members[user.uid]?.team) || myTeam;
+  const html = Object.entries(r.members).map(([uid, m]) => {
+    const isLeading = r.highestBidder === uid;
+    const isMe = uid === myUid || (user && uid === user.uid);
+    const cd = inCooldown(m, r);
+    const cls = ["team-chip", m.team === myTeamNow ? "is-mine" : "", isLeading ? "leading-chip" : ""].filter(Boolean).join(" ");
+    return `<button class="${cls}" onclick="openSquadModalTeam('${uid}')">
+      <div class="team-chip-left">
+        <div class="team-chip-code">${m.team}${isMe ? " (You)" : ""}</div>
+        <div class="team-chip-sub">${(m.squad?.length||0)}/${MAX_SQUAD} players${cd ? " · ⏳" : ""}</div>
+      </div>
+      <div class="team-chip-purse">${money(m.purse)}</div>
+    </button>`;
+  }).join("");
+  el.innerHTML = html;
+}
+
+function addLog(msg, type) {
+  const el = $("auctionLog"); if (!el) return;
+  const color = type === "sold" ? "#ffc857" : type === "unsold" ? "#ff647c" : "#9fb1c9";
+  const div = document.createElement("div");
+  div.style.color = color;
+  div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  while (el.children.length > 50) el.removeChild(el.firstChild);
+}
+
+function showSoldBanner(text, isUnsold) {
+  const el = $("soldBanner");
+  el.textContent = text;
+  el.classList.toggle("unsold", !!isUnsold);
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 3600);
+}
+
+/* ================= RESULTS ================= */
+function calculateTeamScore(member) {
+  const squad = member.squad || [];
+  if (squad.length === 0) return 0;
+  const top11 = [...squad].sort((a,b) => b.rating - a.rating).slice(0, 11);
+  const avg = top11.reduce((s,p) => s + p.rating, 0) / top11.length;
+  let score = ((avg - 68) / 22) * 80;
+  score += Math.min(squad.length / 25, 1) * 10;
+  score += (new Set(squad.map(p => p.role)).size / 4) * 10;
+  return Math.min(100, Math.max(0, score));
+}
+function showResults() {
+  clearAllTimers();
+  biddingOpen = false;
+  nameAnnounceToken++;
+  $("bidTeamStrip").style.display = "none";
+  $("auctionLayout").style.display = "none";
+  $("resultsPanel").classList.remove("hidden");
+  renderResults(roomData);
+}
+function renderResults(room) {
+  if (!room) return;
+  const teams = FRANCHISES.map(team => {
+    const member = Object.values(room.members).find(m => m.team === team);
+    return member ? { team, member, score: calculateTeamScore(member) } : null;
+  }).filter(Boolean).sort((a,b) => b.score - a.score);
+  if (!teams.length) return;
+  const winner = teams[0];
+  $("winnerBanner").innerHTML = `<b>🏆 Best Squad: ${escapeHtml(winner.member.name)} (${winner.team})</b><br>Score: ${winner.score.toFixed(1)}/100 · ${winner.member.squad.length} players · Purse left: ${money(winner.member.purse)}`;
+  const allSold = [];
+  Object.values(room.members).forEach(m => (m.squad||[]).forEach(p => allSold.push({ ...p, team: m.team, teamName: m.name })));
+  const mostExpensive = [...allSold].sort((a,b) => b.soldPrice - a.soldPrice)[0];
+  const bestValue = [...allSold].sort((a,b) => (b.rating/b.soldPrice) - (a.rating/a.soldPrice))[0];
+  $("awardGrid").innerHTML = `
+    <div class="award"><b>Most Expensive</b>${mostExpensive ? `${escapeHtml(mostExpensive.name)} — ${money(mostExpensive.soldPrice)}` : "—"}</div>
+    <div class="award"><b>Best Value</b>${bestValue ? `${escapeHtml(bestValue.name)} — ${money(bestValue.soldPrice)} (${bestValue.rating} rt)` : "—"}</div>
+  `;
+  $("ratingChart").innerHTML = teams.map(t => {
+    const pct = Math.round(t.score);
+    return `<div class="rating-row"><b>${t.team}</b><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span>${pct}</span></div>`;
+  }).join("");
+  $("teamAnalysis").innerHTML = teams.map(t => {
+    const topPlayers = [...(t.member.squad||[])].sort((a,b) => b.rating - a.rating).slice(0, 5);
+    return `<div class="analysis-card">
+      <b>${escapeHtml(t.member.name)} (${t.team})</b> — Score: ${t.score.toFixed(1)}/100 · ${t.member.squad.length} players · Purse left: ${money(t.member.purse)}<br>
+      <div class="small" style="margin-top:4px">Top: ${topPlayers.map(p => `${escapeHtml(p.name)} (${p.tier}, ${money(p.soldPrice)})`).join(" · ") || "—"}</div>
+    </div>`;
+  }).join("");
+  addLog("Auction complete!", "info");
+}
+
+/* ================= SQUAD MODAL ================= */
+let squadModalTab = "teams";
+let squadModalTeamUid = null;
+function openSquadModalTab(tab) { squadModalTab = tab; squadModalTeamUid = null; $("squadModal").classList.remove("hidden"); switchSquadTab(tab); }
+function openSquadModalTeam(uid) { squadModalTeamUid = uid; squadModalTab = "players"; $("squadModal").classList.remove("hidden"); switchSquadTab("players"); }
+function closeSquadModal() { $("squadModal").classList.add("hidden"); }
+function switchSquadTab(tab) {
+  squadModalTab = tab;
+  $("squadTabTeams").classList.toggle("gold", tab === "teams");
+  $("squadTabPlayers").classList.toggle("gold", tab === "players");
+  const body = $("squadModalBody"); const title = $("squadModalTitle");
+  const r = roomData; if (!r) return;
+  if (tab === "teams") {
+    title.textContent = "All Teams";
+    body.innerHTML = Object.entries(r.members).map(([uid, m]) => `
+      <button class="team-chip" onclick="openSquadModalTeam('${uid}')" style="margin-bottom:6px;padding:10px 12px">
+        <div class="team-chip-left"><div class="team-chip-code">${m.team}</div><div class="team-chip-sub">${(m.squad?.length||0)}/${MAX_SQUAD} players</div></div>
+        <div class="team-chip-purse">${money(m.purse)}</div>
+      </button>`).join("");
+  } else {
+    const members = squadModalTeamUid ? [[squadModalTeamUid, r.members[squadModalTeamUid]]] : Object.entries(r.members);
+    title.textContent = squadModalTeamUid ? `${r.members[squadModalTeamUid].team} Squad` : "Sold Players";
+    body.innerHTML = members.map(([uid, m]) => {
+      const sorted = [...(m.squad || [])].sort((a,b) => b.soldPrice - a.soldPrice);
+      return `<div class="squad-header" style="background:#0d203d;border:1px solid #22416d;border-radius:11px;padding:10px 12px;margin-bottom:8px;line-height:1.5">
+        <b>${escapeHtml(m.name)} (${m.team})</b> — ${(m.squad?.length||0)} players · Purse: ${money(m.purse)}</div>` +
+        (sorted.map(p => `<div class="squad-player">
+          <img data-player="${escapeHtml(p.name)}" src="${BLANK_IMG}" alt="" referrerpolicy="no-referrer" loading="eager">
+          <div class="squad-player-info"><b>${escapeHtml(p.name)}</b><span>${p.role} · ${p.tier} · ${p.country}</span></div>
+          <div class="squad-player-price">${money(p.soldPrice)}</div>
+        </div>`).join("") || "<div class='small'>No players yet.</div>");
+    }).join("");
+    loadSquadImages(body);
+  }
+}
+
+/* ================= INIT ================= */
+function init() {
+  loadVoicePref();
+  $("dbInfo").textContent = `✓ Loaded ${MASTER_POOL.length} players (${LEGENDS_POOL.length} legends)`;
+  $("voiceToggle").textContent = "Voice: " + (voiceEnabled ? "ON" : "OFF");
+  console.log("IPL Auction Arena — Multiplayer. Pool:", MASTER_POOL.length);
+}
+init();
+</script>
+</body>
+</html>
